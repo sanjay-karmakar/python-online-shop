@@ -7,11 +7,11 @@
                 class="navbar-toggler-icon"></span></button>
         <div class="collapse navbar-collapse" id="nav">
             <ul class="navbar-nav me-auto">
-                <li class="nav-item"><a class="nav-link active" href="{{ url_for('home') }}">Home</a></li>
-                <li class="nav-item"><a class="nav-link" href="{{ url_for('shop') }}">Shop</a></li>
-                <li class="nav-item"><a class="nav-link" href="{{ url_for('about') }}">About</a></li>
-                <li class="nav-item"><a class="nav-link" href="{{ url_for('faq') }}">FAQ</a></li>
-                <li class="nav-item"><a class="nav-link" href="{{ url_for('contact') }}">Contact</a></li>
+                <li class="nav-item"><a class="nav-link {{ 'active' if request.endpoint == 'home' }}" href="{{ url_for('home') }}">Home</a></li>
+                <li class="nav-item"><a class="nav-link {{ 'active' if request.endpoint == 'shop' }}" href="{{ url_for('shop') }}">Shop</a></li>
+                <li class="nav-item"><a class="nav-link {{ 'active' if request.endpoint == 'about' }}" href="{{ url_for('about') }}">About</a></li>
+                <li class="nav-item"><a class="nav-link {{ 'active' if request.endpoint == 'faq' }}" href="{{ url_for('faq') }}">FAQ</a></li>
+                <li class="nav-item"><a class="nav-link {{ 'active' if request.endpoint == 'contact' }}" href="{{ url_for('contact') }}">Contact</a></li>
             </ul>
             <form class="d-flex me-lg-3 my-2 my-lg-0" action="{{ url_for('shop') }}">
                 <input class="form-control" type="search" placeholder="Search products" aria-label="Search">
