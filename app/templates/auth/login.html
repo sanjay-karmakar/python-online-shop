@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Login | Northfield Store{% endblock %}
+
+{% block content %}
+<main>
+    <div class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-md-6 col-lg-4"><h1 class="h3 mb-4">Log in</h1>
+                <form class="vstack gap-3">
+                    <div>
+                        <label class="form-label">Email</label>
+                        <input type="email" class="form-control" required>
+                    </div>
+                    <div>
+                        <label class="form-label">Password</label>
+                        <input type="password" class="form-control" required>
+                    </div>
+                    <a href="#" class="small">Forgot password?</a>
+                    <button class="btn btn-brand">Log in</button>
+                </form>
+                <p class="mt-3 small">New here? <a href="{{ url_for('registration') }}">Create an account</a></p></div>
+        </div>
+    </div>
+</main>
+{% endblock %}

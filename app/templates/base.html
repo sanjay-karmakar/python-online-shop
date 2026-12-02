@@ -8,10 +8,13 @@
         <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
         <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
 
-        <link rel="icon" type="image/svg+xml"  href="{{ url_for('static', filename='assets/favicon.svg') }}">
+        <link rel="icon" type="image/svg+xml"  href="{{ url_for('static', filename='assets/img/favicon.svg') }}">
 
-        <link href="{{ url_for('static', filename='assets/style.css') }}" rel="stylesheet">
+        <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
 
+        <!-- Custom CSS-->
+        <link href="{{ url_for('static', filename='css/custom.css') }}" rel="stylesheet" /
+    >
         <!-- SweetAlert2-->
         <link
             rel="stylesheet"
@@ -20,15 +23,29 @@
     {% endblock %}
 </head>
 <body>
+    <!--Start:: Loader & Toast Message-->
+    {% include "partials/ui_overlays.html" %}
+    <!--End:: Loader & Toast Message-->
+
+    <!--Start:: Navigation-->
     {% include "includes/_navbar.html" %}
+    <!--End:: Navigation-->
 
+    <!--Start:: Body-->
     {% block content %}{% endblock %}
+    <!--End:: Body-->
 
+    <!--Start:: Footer-->
     {% include "includes/_footer.html" %}
+    <!--End:: Footer-->
 
     {% block scripts %}
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-        <script src="{{ url_for('static', filename='assets/main.js') }}"></script>
+        <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+
+        <!-- SweetAlert2 CDN -->
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/sweetalert2/11.26.26/sweetalert2.min.js"></script>
+        <script src="{{ url_for('static', filename='js/custom.js') }}"></script>
     {% endblock %}
 
 </body>

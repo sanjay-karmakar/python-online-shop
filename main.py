@@ -52,13 +52,13 @@ def wishlist():
 # Registration page
 @app.route("/registration")
 def registration():
-	return render_template("shop/registration.html")
+	return render_template("auth/registration.html")
 
 
 # Login page
 @app.route("/login")
 def login():
-	return render_template("shop/login.html")
+	return render_template("auth/login.html")
 
 
 # About page
@@ -85,12 +85,12 @@ def contact():
 # 403
 @app.errorhandler(403)
 def forbidden(error):
-	return render_template("shop/403.html"), 403
+	return render_template("errors/403.html"), 403
 
 # 404
 @app.errorhandler(404)
 def page_not_found(error):
-	return render_template("shop/404.html"), 404
+	return render_template("errors/404.html"), 404
 
 
 
