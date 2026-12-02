@@ -1,0 +1,35 @@
+<footer class="bg-dark text-light mt-5 pt-5 pb-3">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-md-4"><h5 class="d-flex align-items-center gap-2">
+                <img src="{{ url_for('static', filename='assets/logo.svg') }}" width="32" height="32" alt="Northfield">Northfield</h5>
+                <p class="text-white-50">Well-made everyday goods, shipped worldwide.</p></div>
+            <div class="col-6 col-md-2"><h6>Shop</h6>
+                <ul class="list-unstyled">
+                    <li><a href="{{ url_for('shop') }}">All products</a></li>
+                    <li><a href="{{ url_for('cart') }}">Cart</a></li>
+                    <li><a href="{{ url_for('wishlist') }}">Wishlist</a></li>
+                </ul>
+            </div>
+            <div class="col-6 col-md-2"><h6>Help</h6>
+                <ul class="list-unstyled">
+                    <li><a href="{{ url_for('faq') }}">FAQ</a></li>
+                    <li><a href="{{ url_for('contact') }}">Contact</a></li>
+                    <li><a href="{{ url_for('about') }}">About</a></li>
+                </ul>
+            </div>
+            <div class="col-md-4"><h6>Get 10% off your first order</h6>
+                <form class="input-group">
+                    <input class="form-control" type="email" placeholder="Email address" aria-label="Email">
+                    <button class="btn btn-brand">Subscribe</button>
+                </form>
+            </div>
+        </div>
+        <hr class="border-secondary mt-4">
+        <p class="small text-white-50 mb-0">&copy; 2026 Northfield. Free template, use it for any project.</p></div>
+</footer>
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+    <div id="toast" class="toast text-bg-dark">
+        <div class="toast-body">Added to cart</div>
+    </div>
+</div>

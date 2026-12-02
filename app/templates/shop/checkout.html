@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Checkout | Northfield Store{% endblock %}
+
+{% block content %}
+<main>
+    <section class="bg-light py-4 border-bottom">
+        <div class="container"><h1 class="h3 mb-0">Checkout</h1></div>
+    </section>
+    <div class="container py-4">
+        <form class="row g-4 needs-validation" action="order-confirmation.html" novalidate>
+            <div class="col-lg-7"><h2 class="h5">Contact</h2>
+                <div class="row g-3 mb-4">
+                    <div class="col-12">
+                        <label class="form-label" for="em">Email</label>
+                        <input type="email" class="form-control" id="em" required>
+                    </div>
+                </div>
+                <h2 class="h5">Shipping address</h2>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label" for="fn">First name</label>
+                        <input type="text" class="form-control" id="fn" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="ln">Last name</label>
+                        <input type="text" class="form-control" id="ln" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="ad">Address</label>
+                        <input type="text" class="form-control" id="ad" required>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label" for="ci">City</label>
+                        <input type="text" class="form-control" id="ci" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="st">State</label>
+                        <input type="text" class="form-control" id="st" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="zp">ZIP</label>
+                        <input type="text" class="form-control" id="zp" required>
+                    </div>
+                </div>
+
+                <h2 class="h5">Payment</h2>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="pay" id="p1" checked>
+                    <label class="form-check-label" for="p1">Credit card</label>
+                </div>
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="radio" name="pay" id="p2">
+                    <label class="form-check-label" for="p2">Cash on delivery</label>
+                </div>
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label" for="cn">Card number</label>
+                        <input type="text" class="form-control" id="cn" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="ex">Expiry</label>
+                        <input type="text" class="form-control" id="ex" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="cv">CVV</label>
+                        <input type="text" class="form-control" id="cv" required></div>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="border rounded p-4"><h2 class="h5">Your order</h2>
+                    <ul id="co-items" class="list-unstyled"></ul>
+                    <hr>
+                    <div class="d-flex justify-content-between fw-bold">
+                        <span>Total</span><span id="total">$0.00</span>
+                    </div>
+                    <button class="btn btn-brand w-100 mt-3">Place order</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</main>
+{% endblock %}

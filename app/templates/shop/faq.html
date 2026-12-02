@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}FAQ | Northfield Store{% endblock %}
+
+{% block content %}
+<main>
+    <section class="bg-light py-4 border-bottom">
+        <div class="container">
+            <h1 class="h3 mb-0">Frequently asked questions</h1>
+        </div>
+    </section>
+    <div class="container py-5" style="max-width:760px">
+        <div class="accordion" id="faq">
+            <div class="accordion-item">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#q0">How long
+                        does delivery take?
+                    </button>
+                </h2>
+                <div id="q0" class="accordion-collapse collapse" data-bs-parent="#faq">
+                    <div class="accordion-body">3 to 6 business days within the country.</div>
+                </div>
+            </div>
+            <div class="accordion-item">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#q1">Can I
+                        return an item?
+                    </button>
+                </h2>
+                <div id="q1" class="accordion-collapse collapse" data-bs-parent="#faq">
+                    <div class="accordion-body">Yes, within 30 days if unused.</div>
+                </div>
+            </div>
+            <div class="accordion-item">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#q2">Which
+                        payment methods do you accept?
+                    </button>
+                </h2>
+                <div id="q2" class="accordion-collapse collapse" data-bs-parent="#faq">
+                    <div class="accordion-body">Cards, UPI and cash on delivery.</div>
+                </div>
+            </div>
+            <div class="accordion-item">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#q3">How do I
+                        track my order?
+                    </button>
+                </h2>
+                <div id="q3" class="accordion-collapse collapse" data-bs-parent="#faq">
+                    <div class="accordion-body">Use the link in your shipping email.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+{% endblock %}

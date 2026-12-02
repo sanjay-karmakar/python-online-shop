@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Contact | Northfield Store{% endblock %}
+
+{% block content %}
+<main>
+    <section class="bg-light py-4 border-bottom">
+        <div class="container">
+            <h1 class="h3 mb-0">Contact us</h1>
+        </div>
+    </section>
+    <div class="container py-5">
+        <div class="row g-5">
+            <div class="col-md-6">
+                <form class="vstack gap-3">
+                    <div>
+                        <label class="form-label">Name</label>
+                        <input type="text" class="form-control" required>
+                    </div>
+                    <div>
+                        <label class="form-label">Email</label>
+                        <input type="email" class="form-control" required>
+                    </div>
+                    <div>
+                        <label class="form-label">Message</label>
+                        <textarea class="form-control" rows="5" required></textarea>
+                    </div>
+                    <button class="btn btn-brand">Send message</button>
+                </form>
+            </div>
+            <div class="col-md-6">
+                <p><i class="bi bi-geo-alt"></i> 12 Park Street, Kolkata 700016</p>
+                <p><i class="bi bi-envelope"></i> hello@northfield.example</p>
+                <p><i class="bi bi-telephone"></i> +91 00000 00000</p>
+                <p class="text-muted">Support hours: Mon to Fri, 9am to 6pm.</p></div>
+        </div>
+    </div>
+</main>
+{% endblock %}
