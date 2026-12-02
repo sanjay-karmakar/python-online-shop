@@ -1,4 +1,5 @@
 import os
+from pprint import pprint
 from urllib.parse import quote_plus
 
 from dotenv import load_dotenv
@@ -7,6 +8,7 @@ from flask_bootstrap import Bootstrap5
 
 from app.forms import RegistrationForm, LoginForm
 from flask_login import LoginManager, login_user, logout_user, current_user, login_required
+from sqlalchemy import func
 from werkzeug.security import generate_password_hash, check_password_hash
 
 # Environment load
@@ -53,7 +55,7 @@ app.config['SQLALCHEMY_DATABASE_URI'] = (
 db.init_app(app)
 
 # Import models AFTER db.init_app(app) so db.create_all() sees them
-from app.models import User
+from app.models import User, Category
 with app.app_context():
 	db.create_all()
 # End:: Database section
@@ -62,7 +64,13 @@ with app.app_context():
 # Home page
 @app.route("/")
 def home():
-	return render_template("shop/index.html")
+	result_categories = db.session.execute(
+		db.select(Category.id, Category.name, Category.slug, Category.image).order_by(func.rand()).limit(4)
+	)
+	categories = result_categories.all()
+	# Prints a dictionary of all fields and their values for each category
+
+	return render_template("shop/index.html", categories=categories)
 
 
 # Shop page
