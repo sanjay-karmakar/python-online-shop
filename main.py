@@ -9,6 +9,7 @@ from flask_bootstrap import Bootstrap5
 from app.forms import RegistrationForm, LoginForm
 from flask_login import LoginManager, login_user, logout_user, current_user, login_required
 from sqlalchemy import func
+from sqlalchemy.orm import joinedload, selectinload
 from werkzeug.security import generate_password_hash, check_password_hash
 
 # Environment load
@@ -55,7 +56,7 @@ app.config['SQLALCHEMY_DATABASE_URI'] = (
 db.init_app(app)
 
 # Import models AFTER db.init_app(app) so db.create_all() sees them
-from app.models import User, Category
+from app.models import User, Category, Product, ProductReview
 with app.app_context():
 	db.create_all()
 # End:: Database section
@@ -65,12 +66,34 @@ with app.app_context():
 @app.route("/")
 def home():
 	result_categories = db.session.execute(
-		db.select(Category.id, Category.name, Category.slug, Category.image).order_by(func.rand()).limit(4)
+		db.select(Category.id, Category.name, Category.slug, Category.image)
+		.order_by(func.rand())
+		.limit(4)
 	)
 	categories = result_categories.all()
 	# Prints a dictionary of all fields and their values for each category
 
-	return render_template("shop/index.html", categories=categories)
+	feature_products = db.session.execute(
+		db.select(Product)
+		.options(
+			joinedload(Product.category),
+			# selectinload(Product.variants)
+		)
+		.where(Product.is_featured == True, Product.deleted_at.is_(None))
+		.order_by(func.rand())
+		.limit(4)
+	).scalars().all()
+
+	reviews = db.session.execute(
+		db.select(ProductReview)
+		.options(
+			joinedload(ProductReview.author),
+		)
+		.order_by(func.rand())
+		.limit(3)
+	).scalars().all()
+
+	return render_template("shop/index.html", categories=categories, feature_products=feature_products, reviews=reviews)
 
 
 # Shop page

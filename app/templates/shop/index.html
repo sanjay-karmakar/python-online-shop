@@ -42,90 +42,58 @@
     </section>
     {% endif %}
 
+    {% if feature_products: %}
     <section class="container py-4">
         <div class="d-flex justify-content-between align-items-end mb-3"><h2 class="h4 mb-0">Best sellers</h2><a
                 href="{{ url_for('shop') }}">View all</a></div>
         <div class="row g-4">
+            {% for product in feature_products %}
             <div class="col-6 col-md-4 col-lg-3">
                 <div class="card product h-100 border-0">
-                    <a href="{{ url_for('product') }}" class="ratio ratio-1x1 overflow-hidden rounded"><img
-                            src="https://picsum.photos/seed/shop0/600/600" class="object-fit-cover"
-                            alt="Linen Overshirt"></a>
-                    <div class="pt-3"><small class="text-muted">Clothing</small>
-                        <h3 class="h6 mb-1"><a href="{{ url_for('product') }}" class="text-reset text-decoration-none">Linen
-                            Overshirt</a></h3>
-                        <div class="d-flex justify-content-between align-items-center"><strong>$64</strong>
-                            <div><a href="wishlist.html" class="btn btn-sm btn-outline-secondary"
-                                    aria-label="Add to wishlist"><i class="bi bi-heart"></i></a>
-                                <button class="btn btn-sm btn-brand add-cart"><i class="bi bi-bag-plus"></i> Add
+                    <a href="{{ url_for('product') }}" class="ratio ratio-1x1 overflow-hidden rounded">
+                        <img
+                            src="{{ product.main_image }}" class="object-fit-cover"
+                            alt="{{ product.name }}"></a>
+                    <div class="pt-3">
+                        <small class="text-muted">{{ product.category.name }}</small>
+                        <h3 class="h6 mb-1">
+                            <a href="{{ url_for('product') }}" class="text-reset text-decoration-none">
+                                {{ product.name }}
+                            </a>
+                        </h3>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <strong>${{ product.price }}</strong>
+                            {% if product.compare_at_price and product.compare_at_price > product.price %}
+                                <small class="text-muted text-decoration-line-through ms-1">
+                                    ${{ product.compare_at_price }}
+                                </small>
+                            {% endif %}
+                            <div>
+                                <a href="{{ url_for('wishlist') }}" class="btn btn-sm btn-outline-secondary"
+                                    aria-label="Add to wishlist">
+                                    <i class="bi bi-heart"></i>
+                                </a>
+                                <button class="btn btn-sm btn-brand add-cart">
+                                    <i class="bi bi-bag-plus"></i> Add
                                 </button>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
-            <div class="col-6 col-md-4 col-lg-3">
-                <div class="card product h-100 border-0">
-                    <a href="{{ url_for('product') }}" class="ratio ratio-1x1 overflow-hidden rounded"><img
-                            src="https://picsum.photos/seed/shop1/600/600" class="object-fit-cover"
-                            alt="Canvas Weekender"></a>
-                    <div class="pt-3"><small class="text-muted">Bags</small>
-                        <h3 class="h6 mb-1"><a href="{{ url_for('product') }}" class="text-reset text-decoration-none">Canvas
-                            Weekender</a></h3>
-                        <div class="d-flex justify-content-between align-items-center"><strong>$89</strong>
-                            <div><a href="wishlist.html" class="btn btn-sm btn-outline-secondary"
-                                    aria-label="Add to wishlist"><i class="bi bi-heart"></i></a>
-                                <button class="btn btn-sm btn-brand add-cart"><i class="bi bi-bag-plus"></i> Add
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-6 col-md-4 col-lg-3">
-                <div class="card product h-100 border-0">
-                    <a href="{{ url_for('product') }}" class="ratio ratio-1x1 overflow-hidden rounded"><img
-                            src="https://picsum.photos/seed/shop2/600/600" class="object-fit-cover"
-                            alt="Ceramic Pour-Over Set"></a>
-                    <div class="pt-3"><small class="text-muted">Home</small>
-                        <h3 class="h6 mb-1"><a href="{{ url_for('product') }}" class="text-reset text-decoration-none">Ceramic
-                            Pour-Over Set</a></h3>
-                        <div class="d-flex justify-content-between align-items-center"><strong>$42</strong>
-                            <div><a href="wishlist.html" class="btn btn-sm btn-outline-secondary"
-                                    aria-label="Add to wishlist"><i class="bi bi-heart"></i></a>
-                                <button class="btn btn-sm btn-brand add-cart"><i class="bi bi-bag-plus"></i> Add
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-6 col-md-4 col-lg-3">
-                <div class="card product h-100 border-0">
-                    <a href="{{ url_for('product') }}" class="ratio ratio-1x1 overflow-hidden rounded"><img
-                            src="https://picsum.photos/seed/shop3/600/600" class="object-fit-cover"
-                            alt="Everyday Sneaker"></a>
-                    <div class="pt-3"><small class="text-muted">Shoes</small>
-                        <h3 class="h6 mb-1"><a href="{{ url_for('product') }}" class="text-reset text-decoration-none">Everyday
-                            Sneaker</a></h3>
-                        <div class="d-flex justify-content-between align-items-center"><strong>$98</strong>
-                            <div><a href="wishlist.html" class="btn btn-sm btn-outline-secondary"
-                                    aria-label="Add to wishlist"><i class="bi bi-heart"></i></a>
-                                <button class="btn btn-sm btn-brand add-cart"><i class="bi bi-bag-plus"></i> Add
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            {% endfor %}
         </div>
     </section>
+    {% endif %}
+
     <section class="container py-4">
         <div class="promo rounded p-5 d-md-flex justify-content-between align-items-center">
             <div><h2 class="h3">Winter sale: up to 40% off</h2>
                 <p class="mb-0">Ends Sunday. Use code <strong>WINTER26</strong> at checkout.</p></div>
             <a href="{{ url_for('shop') }}" class="btn btn-dark mt-3 mt-md-0">Shop the sale</a></div>
     </section>
+
+    {% if reviews: %}
     <section class="container py-4"><h2 class="h4 mb-3">What customers say</h2>
         <div class="row g-3">
             <div class="col-md-4">
@@ -148,5 +116,6 @@
             </div>
         </div>
     </section>
+    {% endif %}
 </main>
 {% endblock %}

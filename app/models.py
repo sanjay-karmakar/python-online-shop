@@ -74,7 +74,7 @@ class Product(db.Model):
 	category = relationship("Category", back_populates="product")
 	images = relationship("ProductImage", back_populates="product", cascade="all, delete-orphan")
 	variants = relationship("ProductVariant", back_populates="product", cascade="all, delete-orphan")
-	reviews = relationship("Review", back_populates="product", cascade="all, delete-orphan")
+	product_reviews = relationship("ProductReview", back_populates="product", cascade="all, delete-orphan")
 
 
 
@@ -117,5 +117,5 @@ class ProductReview(db.Model):
 	created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.now)
 
 	# Relationship
-	product = relationship("Product", back_populates="reviews")
+	product = relationship("Product", back_populates="product_reviews")
 	author = relationship("User")
