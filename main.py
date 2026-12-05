@@ -2,6 +2,8 @@ import os
 from pprint import pprint
 from urllib.parse import quote_plus
 
+import math
+
 from dotenv import load_dotenv
 from flask import Flask, render_template, redirect, request, url_for, abort, flash
 from flask_bootstrap import Bootstrap5
@@ -101,13 +103,58 @@ def home():
 def shop():
 	page = request.args.get('page', 1, type=int)
 	per_page = 12
+
 	sort_by = request.args.get('sort_by', 'newest')		# Default to 'newest'
+
 	selected_categories = request.args.getlist('category')
+	selected_min_price = request.args.get('min_price', type=float)
+	selected_max_price = request.args.get('max_price', type=float)
 
 	# Fetch all categories for the sidebar accordion
 	categories = db.session.execute(
 		db.select(Category).order_by(Category.name.asc())
 	).scalars().all()
+
+
+	# Query section start
+	query = (
+		db.select(Product)
+		.join(Product.category)
+		.options(
+			joinedload(Product.category),
+			selectinload(Product.images),
+			selectinload(Product.variants)
+		)
+		.where(Product.deleted_at.is_(None))
+	)
+
+
+	# Get lowest and highest product prices dynamically
+	price_bounds = db.session.execute(
+		db.select(func.min(Product.price), func.max(Product.price))
+		.where(Product.deleted_at.is_(None))
+	).one()
+
+	# Fallback to 0 and 5000 if no products exist yet
+	db_min_price = math.floor(price_bounds[0]) if price_bounds[0] is not None	else 0
+	db_max_price = math.floor(price_bounds[1]) if price_bounds[1] is not None	else 5000
+
+	# Active slider positions
+	current_min_price = selected_min_price 	if selected_min_price is not None 	else db_min_price
+	current_max_price = selected_max_price	if selected_max_price is not None 	else db_max_price
+
+	# Generate evenly spaced price steps for Min/Max dropdowns
+	step = max(1, math.ceil((db_max_price - db_min_price) / 5))
+	price_steps = list(range(db_min_price, db_max_price, step))
+	if db_max_price not in price_steps:
+		price_steps.append(db_max_price)
+
+	# Filter products by selected min and max prices
+	if selected_min_price is not None:
+		query = query.where(Product.price >= selected_min_price)
+	if selected_max_price is not None:
+		query = query.where(Product.price <= selected_max_price)
+
 
 	# Map URL query values to SQLAlchemy order clauses
 	sort_options = {
@@ -120,18 +167,10 @@ def shop():
 	# Fallback to 'newest' if someone enters an invalid sort_by value
 	order_clause = sort_options.get(sort_by, Product.created_at.desc())
 
-	query = (
-			db.select(Product)
-			.join(Product.category)
-			.options(
-				joinedload(Product.category),
-				selectinload(Product.images),
-				selectinload(Product.variants)
-			)
-			.where(Product.deleted_at.is_(None))
-	)
+
 	# Apply category filter if any checkboxes are selected
-	# tells the database to grab all products whose category slug matches any checked box (e.g., WHERE categories.slug IN ('clothing', 'bags'))
+	# tells the database to grab all products whose category slug matches any checked box
+	# (e.g., WHERE categories.slug IN ('clothing', 'bags'))
 	if selected_categories:
 		query = query.where(Category.slug.in_(selected_categories))
 
@@ -145,14 +184,21 @@ def shop():
 		products=pagination.items,
 		pagination=pagination,
 		sort_by=sort_by,
+
 		categories=categories,
-		selected_categories=selected_categories
+		selected_categories=selected_categories,
+
+		db_min_price=db_min_price,
+		db_max_price=db_max_price,
+		current_min_price=int(current_min_price),
+		current_max_price=int(current_max_price),
+		price_steps=price_steps,
 	)
 
 
 # Product page
-@app.route("/product/<int:product_id>")
-def product(product_id):
+@app.route("/product/<string:product_slug>")
+def product(product_slug):
 	product_details = db.session.execute(
 		db.select(Product)
 		.options(
@@ -161,7 +207,7 @@ def product(product_id):
 			selectinload(Product.variants),
 			selectinload(Product.product_reviews),
 		)
-		.where(Product.id == product_id, Product.deleted_at.is_(None))
+		.where(Product.slug == product_slug, Product.deleted_at.is_(None))
 	).scalar_one_or_none()
 	# pprint(vars(product_details))
 
@@ -174,7 +220,7 @@ def product(product_id):
 			selectinload(Product.product_reviews),
 		)
 		.where(
-			Product.id != product_id,
+			Product.slug != product_slug,
 			Product.category_id == product_details.category_id,
 			Product.deleted_at.is_(None)
 		)

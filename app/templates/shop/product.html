@@ -81,13 +81,13 @@
         {% for rel_prod in related_products: %}
             <div class="col-6 col-md-4 col-lg-3">
                 <div class="card product h-100 border-0">
-                    <a href="{{ url_for('product', product_id=rel_prod.id) }}" class="ratio ratio-1x1 overflow-hidden rounded">
+                    <a href="{{ url_for('product', product_slug=rel_prod.slug) }}" class="ratio ratio-1x1 overflow-hidden rounded">
                         <img src="{{ rel_prod.main_image }}" class="object-fit-cover" alt="Wool Beanie">
                     </a>
                     <div class="pt-3">
                         <small class="text-muted">{{ rel_prod.category.name }}</small>
                         <h3 class="h6 mb-1">
-                            <a href="{{ url_for('product', product_id=rel_prod.id) }}" class="text-reset text-decoration-none">
+                            <a href="{{ url_for('product', product_slug=rel_prod.slug) }}" class="text-reset text-decoration-none">
                                 {{ rel_prod.name }}
                             </a>
                         </h3>

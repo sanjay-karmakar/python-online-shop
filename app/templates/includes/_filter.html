@@ -1,0 +1,74 @@
+<div class="accordion" id="filters">
+    <div class="accordion-item">
+        <h2 class="accordion-header">
+            <button class="accordion-button" data-bs-toggle="collapse" data-bs-target="#f1">Category
+            </button>
+        </h2>
+        {% if categories: %}
+        <div id="f1" class="accordion-collapse collapse show">
+            <div class="accordion-body">
+                {% for category in categories: %}
+                <div class="form-check">
+                    <input
+                            class="form-check-input category-checkbox"
+                            type="checkbox"
+                            value="{{category.slug}}"
+                            id="cat-{{category.id}}"
+                            onchange="applyFilters()"
+                            {% if category.slug in selected_categories %}checked{% endif %}
+                    >
+                    <label class="form-check-label" for="cat-{{category.id}}">{{ category.name }}</label>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    <div class="accordion-item">
+        <h2 class="accordion-header">
+            <button class="accordion-button" data-bs-toggle="collapse" data-bs-target="#f2">Price
+            </button>
+        </h2>
+        <div id="f2" class="accordion-collapse collapse show">
+            <!-- Inside #f2 (Price Accordion Body) -->
+            <div class="accordion-body">
+                <div class="fk-price-filter mb-1">
+                    <div class="fk-histogram"></div>
+
+                    <div class="fk-range-slider">
+                        <div class="fk-slider-track" id="sliderTrack"></div>
+
+                        <!-- Floating Thumb Tooltips -->
+                        <span class="fk-tooltip" id="minTooltip">${{ current_min_price }}</span>
+                        <span class="fk-tooltip" id="maxTooltip">${{ current_max_price }}</span>
+
+                        <input type="range" id="min_price"
+                               min="{{ db_min_price }}" max="{{ db_max_price }}"
+                               value="{{ current_min_price }}"
+                               oninput="syncFromSlider()"
+                               onchange="applyFilters()">
+                        <input type="range" id="max_price"
+                               min="{{ db_min_price }}" max="{{ db_max_price }}"
+                               value="{{ current_max_price }}"
+                               oninput="syncFromSlider()"
+                               onchange="applyFilters()">
+                    </div>
+
+
+                    <div class="fk-ticks">
+                        {% for _ in price_steps %}<span></span>{% endfor %}
+                    </div>
+                </div>
+
+                <!-- Min / Max Dropdowns -->
+                <!-- Replace the Min / Max Dropdowns div with this -->
+<!--                <div class="d-flex justify-content-between text-muted small">-->
+<!--                    <span>${{ db_min_price }}</span>-->
+<!--                    <span>${{ db_max_price }}</span>-->
+<!--                </div>-->
+
+            </div>
+
+        </div>
+    </div>
+</div>

@@ -9,56 +9,23 @@
     <div class="container py-4">
         <div class="row g-4">
             <div class="col-lg-3">
-                <div class="accordion" id="filters">
-                    <div class="accordion-item">
-                        <h2 class="accordion-header">
-                            <button class="accordion-button" data-bs-toggle="collapse" data-bs-target="#f1">Category
-                            </button>
-                        </h2>
-                        {% if categories: %}
-                        <div id="f1" class="accordion-collapse collapse show">
-                            <div class="accordion-body">
-                            {% for category in categories: %}
-                                <div class="form-check">
-                                    <input
-                                            class="form-check-input category-checkbox"
-                                            type="checkbox"
-                                            value="{{category.slug}}"
-                                            id="cat-{{category.id}}"
-                                            onchange="applyFilters()"
-                                            {% if category.slug in selected_categories %}checked{% endif %}
-                                    >
-                                    <label class="form-check-label" for="cat-{{category.id}}">{{ category.name }}</label>
-                                </div>
-                            {% endfor %}
-                            </div>
-                        {% endif %}
-                        </div>
-                    </div>
-                    <div class="accordion-item">
-                        <h2 class="accordion-header">
-                            <button class="accordion-button" data-bs-toggle="collapse" data-bs-target="#f2">Price
-                            </button>
-                        </h2>
-                        <div id="f2" class="accordion-collapse collapse show">
-                            <div class="accordion-body"><input type="range" class="form-range" min="0" max="200"
-                                                               aria-label="Max price">
-                                <button class="btn btn-dark btn-sm w-100">Apply</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                {% include "includes/_filter.html" %}
             </div>
             <div class="col-lg-9">
                 <div class="d-flex justify-content-between mb-3">
                     <span class="text-muted">Showing {{products|length}} of {{pagination.total}} products</span>
 
                     <select class="form-select w-auto" id="sort_by" aria-label="Sort" onchange="applyFilters()">
-                        <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>Newest</option>
-                        <option value="price_asc" {% if sort_by == 'price_asc' %}selected{% endif %}>Price: low to high</option>
-                        <option value="price_desc" {% if sort_by == 'price_desc' %}selected{% endif %}>Price: high to low</option>
-                        <option value="name_asc" {% if sort_by == 'name_asc' %}selected{% endif %}>Name: A to Z</option>
-                        <option value="name_desc" {% if sort_by == 'name_desc' %}selected{% endif %}>Name: Z to A</option>
+                        <option value="newest" {% if sort_by==
+                        'newest' %}selected{% endif %}>Newest</option>
+                        <option value="price_asc" {% if sort_by==
+                        'price_asc' %}selected{% endif %}>Price: low to high</option>
+                        <option value="price_desc" {% if sort_by==
+                        'price_desc' %}selected{% endif %}>Price: high to low</option>
+                        <option value="name_asc" {% if sort_by==
+                        'name_asc' %}selected{% endif %}>Name: A to Z</option>
+                        <option value="name_desc" {% if sort_by==
+                        'name_desc' %}selected{% endif %}>Name: Z to A</option>
                     </select>
                 </div>
 
@@ -67,12 +34,12 @@
                     {% for product in products: %}
                     <div class="col-6 col-md-4 col-lg-3">
                         <div class="card product h-100 border-0">
-                            <a href="product.html" class="ratio ratio-1x1 overflow-hidden rounded">
+                            <a href="{{ url_for('product', product_slug=product.slug) }}" class="ratio ratio-1x1 overflow-hidden rounded">
                                 <img src="{{ product.main_image }}" class="object-fit-cover" alt="{{ product.name }}">
                             </a>
                             <div class="pt-3"><small class="text-muted">{{ product.category.name }}</small>
                                 <h3 class="h6 mb-1">
-                                    <a href="{{ url_for('product', product_id=product.id) }}"
+                                    <a href="{{ url_for('product', product_slug=product.slug) }}"
                                        class="text-reset text-decoration-none">
                                         {{ product.name }}
                                     </a>
@@ -107,7 +74,7 @@
                         <!-- Previous Button -->
                         <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
                             <a class="page-link"
-                               href="{{ url_for('shop', page=pagination.prev_num, sort_by=sort_by, category=selected_categories) if pagination.has_prev else '#' }}">
+                               href="{{ url_for('shop', page=pagination.prev_num, sort_by=sort_by, category=selected_categories, min_price=request.args.get('min_price'), max_price=request.args.get('max_price')) if pagination.has_prev else '#' }}">
                                 Previous
                             </a>
                         </li>
@@ -117,7 +84,8 @@
                         right_current=2) %}
                         {% if page_num %}
                         <li class="page-item {% if page_num == pagination.page %}active{% endif %}">
-                            <a class="page-link" href="{{ url_for('shop', page=page_num, sort_by=sort_by, category=selected_categories) }}">
+                            <a class="page-link"
+                               href="{{ url_for('shop', page=page_num, sort_by=sort_by, category=selected_categories, min_price=request.args.get('min_price'), max_price=request.args.get('max_price')) }}">
                                 {{ page_num }}
                             </a>
                         </li>
@@ -131,13 +99,15 @@
                         <!-- Next Button -->
                         <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
                             <a class="page-link"
-                               href="{{ url_for('shop', page=pagination.next_num, sort_by=sort_by, category=selected_categories) if pagination.has_next else '#' }}">
+                               href="{{ url_for('shop', page=pagination.next_num, sort_by=sort_by, category=selected_categories, min_price=request.args.get('min_price'), max_price=request.args.get('max_price')) if pagination.has_next else '#' }}">
                                 Next
                             </a>
                         </li>
+
                     </ul>
                 </nav>
                 {% endif %}
+
 
                 {% endif %}
             </div>
@@ -145,29 +115,9 @@
     </div>
 </main>
 
-<!--Start:: Sort and Filter section-->
-<script>
-function applyFilters() {
-    const url = new URL(window.location.href);
+{% endblock %}
 
-    // 1. Update categories
-    url.searchParams.delete('category');
-    document.querySelectorAll('.category-checkbox:checked').forEach(cb => {
-        url.searchParams.append('category', cb.value);
-    });
 
-    // 2. Update sort_by (if dropdown exists on page)
-    const sortSelect = document.getElementById('sort_by');
-    if (sortSelect) {
-        url.searchParams.set('sort_by', sortSelect.value);
-    }
-
-    // 3. Always reset to page 1 when filters/sorting change
-    url.searchParams.set('page', 1);
-
-    window.location.href = url.toString();
-}
-</script>
-<!--End:: Sort and Filter section-->
-
+{% block scripts %}
+<script type="text/javascript" src="{{ url_for('static', filename='js/filter.js') }}"></script>
 {% endblock %}
