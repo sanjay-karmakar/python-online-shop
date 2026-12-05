@@ -99,13 +99,94 @@ def home():
 # Shop page
 @app.route("/shop")
 def shop():
-	return render_template("shop/shop.html")
+	page = request.args.get('page', 1, type=int)
+	per_page = 12
+	sort_by = request.args.get('sort_by', 'newest')		# Default to 'newest'
+	selected_categories = request.args.getlist('category')
+
+	# Fetch all categories for the sidebar accordion
+	categories = db.session.execute(
+		db.select(Category).order_by(Category.name.asc())
+	).scalars().all()
+
+	# Map URL query values to SQLAlchemy order clauses
+	sort_options = {
+		'newest': Product.created_at.desc(),
+		'price_asc': Product.price.asc(),
+		'price_desc': Product.price.desc(),
+		'name_asc': Product.name.asc(),
+		'name_desc': Product.name.desc(),
+	}
+	# Fallback to 'newest' if someone enters an invalid sort_by value
+	order_clause = sort_options.get(sort_by, Product.created_at.desc())
+
+	query = (
+			db.select(Product)
+			.join(Product.category)
+			.options(
+				joinedload(Product.category),
+				selectinload(Product.images),
+				selectinload(Product.variants)
+			)
+			.where(Product.deleted_at.is_(None))
+	)
+	# Apply category filter if any checkboxes are selected
+	# tells the database to grab all products whose category slug matches any checked box (e.g., WHERE categories.slug IN ('clothing', 'bags'))
+	if selected_categories:
+		query = query.where(Category.slug.in_(selected_categories))
+
+	# Sort by
+	query = query.order_by(order_clause)
+
+	pagination = db.paginate(query, per_page=per_page, page=page, error_out=False)
+
+	return render_template(
+		"shop/shop.html",
+		products=pagination.items,
+		pagination=pagination,
+		sort_by=sort_by,
+		categories=categories,
+		selected_categories=selected_categories
+	)
 
 
 # Product page
-@app.route("/product")
-def product():
-	return render_template("shop/product.html")
+@app.route("/product/<int:product_id>")
+def product(product_id):
+	product_details = db.session.execute(
+		db.select(Product)
+		.options(
+			joinedload(Product.category),
+			selectinload(Product.images),
+			selectinload(Product.variants),
+			selectinload(Product.product_reviews),
+		)
+		.where(Product.id == product_id, Product.deleted_at.is_(None))
+	).scalar_one_or_none()
+	# pprint(vars(product_details))
+
+	related_products = db.session.execute(
+		db.select(Product)
+		.options(
+			joinedload(Product.category),
+			selectinload(Product.images),
+			selectinload(Product.variants),
+			selectinload(Product.product_reviews),
+		)
+		.where(
+			Product.id != product_id,
+			Product.category_id == product_details.category_id,
+			Product.deleted_at.is_(None)
+		)
+		.order_by(func.rand())
+		.limit(4)
+	).scalars().all()
+	# pprint(vars(related_products))
+
+	if not product_details:
+		abort(404)
+
+	return render_template("shop/product.html", product=product_details, related_products=related_products)
 
 
 # Cart page
