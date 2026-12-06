@@ -5,13 +5,13 @@ from urllib.parse import quote_plus
 import math
 
 from dotenv import load_dotenv
-from flask import Flask, render_template, redirect, request, url_for, abort, flash
+from flask import Flask, render_template, redirect, request, url_for, abort, flash, jsonify
 from flask_bootstrap import Bootstrap5
 
 from app.forms import RegistrationForm, LoginForm
 from flask_login import LoginManager, login_user, logout_user, current_user, login_required
 from sqlalchemy import func
-from sqlalchemy.orm import joinedload, selectinload
+from sqlalchemy.orm import joinedload, selectinload, contains_eager
 from werkzeug.security import generate_password_hash, check_password_hash
 
 # Environment load
@@ -58,7 +58,7 @@ app.config['SQLALCHEMY_DATABASE_URI'] = (
 db.init_app(app)
 
 # Import models AFTER db.init_app(app) so db.create_all() sees them
-from app.models import User, Category, Product, ProductReview
+from app.models import User, Category, Product, ProductReview, Wishlist
 with app.app_context():
 	db.create_all()
 # End:: Database section
@@ -123,7 +123,7 @@ def shop():
 		.options(
 			joinedload(Product.category),
 			selectinload(Product.images),
-			selectinload(Product.variants)
+			selectinload(Product.variants),
 		)
 		.where(Product.deleted_at.is_(None))
 	)
@@ -235,6 +235,35 @@ def product(product_slug):
 	return render_template("shop/product.html", product=product_details, related_products=related_products)
 
 
+# Toggle Wishlist Item (Add / Remove)
+@app.route("/wishlist/toggle/<int:product_id>", methods=['POST'])
+@login_required
+def toggle_wishlist(product_id):
+	variant_id = request.args.get("variant_id", type=int)
+
+	item_exist = db.session.execute(
+		db.select(Wishlist)
+		.where(
+			Wishlist.user_id == current_user.id,
+			Wishlist.product_id == product_id,
+			Wishlist.variant_id == variant_id,
+		)
+	).scalar_one_or_none()
+
+	if item_exist:
+		db.session.delete(item_exist)
+		added = False
+	else:
+		db.session.add(
+			Wishlist(user_id=current_user.id, product_id=product_id, variant_id=variant_id)
+		)
+		added = True
+
+	db.session.commit()
+
+	return jsonify({"added": added})
+
+
 # Cart page
 @app.route("/cart")
 def cart():
@@ -249,8 +278,24 @@ def checkout():
 
 # Wishlist page
 @app.route("/wishlist")
+@login_required
 def wishlist():
-	return render_template("shop/wishlist.html")
+	products = db.session.execute(
+		db.select(Wishlist)
+		.join(Wishlist.product)		# Performs an INNER JOIN with Product
+		.options(
+			# Without contains_eager(), SQLAlchemy uses your JOIN only
+			# for filtering / sorting, ignores the product columns in the result set,
+			# and fires a separate SELECT query for every single item's product.
+			# avoid triggering an extra SQL query (the N+1 problem)
+			contains_eager(
+				Wishlist.product
+			)
+		)
+		.where(Wishlist.user_id == current_user.id, Product.deleted_at.is_(None))
+	).scalars().unique().all()
+
+	return render_template("shop/wishlist.html", products=products)
 
 
 # Registration page
@@ -374,6 +419,22 @@ def forbidden(error):
 @app.errorhandler(404)
 def page_not_found(error):
 	return render_template("errors/404.html"), 404
+
+
+
+
+
+# Wishlisted items
+@app.context_processor
+def inject_wishlist():
+	wishlisted_product_ids = []
+
+	if current_user.is_authenticated:
+		wishlists = Wishlist.query.filter_by(user_id=current_user.id).all()
+
+		wishlisted_product_ids = [item.product_id	for item in wishlists]
+
+	return dict(wishlisted_product_ids=wishlisted_product_ids)
 
 
 

@@ -2,7 +2,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from flask_login import UserMixin
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, Relationship
 from sqlalchemy import Integer, String, Column, DateTime, ForeignKey, Boolean, Text, Numeric
 
 from app import db
@@ -22,6 +22,9 @@ class User(UserMixin, db.Model):
 	created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.now)
 	updated_at: Mapped[datetime] = mapped_column(DateTime, nullable=True)
 	deleted_at: Mapped[datetime] = mapped_column(DateTime, nullable=True)
+
+	# Relationships
+	wishlist_items = relationship("Wishlist", back_populates="user")
 
 
 # Category
@@ -119,3 +122,19 @@ class ProductReview(db.Model):
 	# Relationship
 	product = relationship("Product", back_populates="product_reviews")
 	author = relationship("User")
+
+
+# Wishlist
+class Wishlist(db.Model):
+	__tablename__ = 'wishlists'
+
+	id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True, nullable=False)
+	user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=False)
+	product_id: Mapped[int] = mapped_column(Integer, ForeignKey("products.id"), nullable=False)
+	variant_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("product_variants.id"), nullable=True)
+	created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.now)
+
+	# Relationships
+	user = Relationship("User", back_populates="wishlist_items")
+	variant = relationship("ProductVariant")
+	product = relationship("Product")

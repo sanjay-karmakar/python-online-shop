@@ -37,16 +37,31 @@
                 {% if product.variants: %}
                 <div class="mb-3">
                     {% for variant in product.variants: %}
-                        <input type="radio" class="btn-check" name="size" id="s{{ variant.size }}">
-                        <label class="btn btn-outline-dark me-1" for="s{{ variant.size }}">{{ variant.size }}</label>
+                        <input type="radio"
+                               class="btn-check variant-select"
+                               name="variant_{{ product.id }}"
+                               id="size-{{ product.id }}-{{ variant.size }}"
+                               value="{{ variant.size }}"
+                               {% if loop.first %}checked{% endif %}
+                        >
+                        <label class="btn btn-outline-dark me-1" for="size-{{ product.id }}-{{ variant.size }}">
+                            {{ variant.size }}
+                        </label>
                     {% endfor %}
                 </div>
                 {% endif %}
                 <div class="d-flex gap-2 mb-3">
                     <input type="number" id="qty" class="form-control w-auto" value="1" min="1" style="width:90px" aria-label="Quantity">
                     <button class="btn btn-brand btn-lg flex-grow-1 add-cart">Add to cart</button>
-                    <a href="{{ url_for('wishlist') }}" class="btn btn-outline-dark btn-lg" aria-label="Wishlist">
+                    <a href="javascript: void(0);"
+                       class="btn btn-outline-dark btn-lg"
+                       aria-label="Wishlist"
+                       onclick="toggleWishlist(this, {{product.id}})">
+                        {% if product.id in wishlisted_product_ids: %}
+                        <i class="bi bi-heart-fill text-danger"></i>
+                        {% else: %}
                         <i class="bi bi-heart"></i>
+                        {% endif %}
                     </a>
                 </div>
                 <ul class="list-unstyled small text-muted">
@@ -82,7 +97,7 @@
             <div class="col-6 col-md-4 col-lg-3">
                 <div class="card product h-100 border-0">
                     <a href="{{ url_for('product', product_slug=rel_prod.slug) }}" class="ratio ratio-1x1 overflow-hidden rounded">
-                        <img src="{{ rel_prod.main_image }}" class="object-fit-cover" alt="Wool Beanie">
+                        <img src="{{ rel_prod.main_image }}" class="object-fit-cover" alt="{{ rel_prod.main_image }}">
                     </a>
                     <div class="pt-3">
                         <small class="text-muted">{{ rel_prod.category.name }}</small>
@@ -93,10 +108,23 @@
                         </h3>
                         <div class="d-flex justify-content-between align-items-center">
                             <strong>${{ rel_prod.price }}</strong>
+                            {% if rel_prod.compare_at_price and rel_prod.compare_at_price > rel_prod.price
+                            %}
+                            <span class="text-muted text-decoration-line-through fs-6 ms-1">
+                                ${{ rel_prod.compare_at_price }}
+                            </span>
+                            {% endif %}
+
                             <div>
-                                <a href="{{ url_for('wishlist') }}" class="btn btn-sm btn-outline-secondary"
-                                    aria-label="Add to wishlist">
-                                    <i class="bi bi-heart"></i>
+                                <a href="javascript: void(0);"
+                                    class="btn btn-sm btn-outline-secondary"
+                                    aria-label="Add to wishlist"
+                                    onclick="toggleWishlist(this, {{ rel_prod.id }})">
+                                   {% if rel_prod.id in wishlisted_product_ids: %}
+                                   <i class="bi bi-heart-fill text-danger"></i>
+                                   {% else: %}
+                                   <i class="bi bi-heart"></i>
+                                   {% endif %}
                                 </a>
                                 <button class="btn btn-sm btn-brand add-cart">
                                     <i class="bi bi-bag-plus"></i> Add

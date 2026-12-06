@@ -8,17 +8,41 @@
     </section>
     <div class="container py-4">
         <div class="row g-4">
+            {% if products: %}
+            {% for item in products: %}
             <div class="col-6 col-md-4 col-lg-3">
                 <div class="card product h-100 border-0">
-                    <a href="product.html" class="ratio ratio-1x1 overflow-hidden rounded"><img
-                            src="https://picsum.photos/seed/shop2/600/600" class="object-fit-cover"
-                            alt="Ceramic Pour-Over Set"></a>
-                    <div class="pt-3"><small class="text-muted">Home</small>
-                        <h3 class="h6 mb-1"><a href="product.html" class="text-reset text-decoration-none">Ceramic
-                            Pour-Over Set</a></h3>
-                        <div class="d-flex justify-content-between align-items-center"><strong>$42</strong>
-                            <div><a href="wishlist.html" class="btn btn-sm btn-outline-secondary"
-                                    aria-label="Add to wishlist"><i class="bi bi-heart"></i></a>
+                    <a href="{{ url_for('product', product_slug=item.product.slug) }}"
+                       class="ratio ratio-1x1 overflow-hidden rounded">
+                        <img src="{{ item.product.main_image }}" class="object-fit-cover" alt="{{ item.product.name }}">
+                    </a>
+                    <div class="pt-3">
+                        <small class="text-muted">{{ item.product.category.name }}</small>
+                        <h3 class="h6 mb-1">
+                            <a href="{{ url_for('product', product_slug=item.product.slug) }}"
+                               class="text-reset text-decoration-none">
+                                {{ item.product.name }}
+                            </a>
+                        </h3>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <strong>${{ item.product.price }}</strong>
+                            {% if item.product.compare_at_price and item.product.compare_at_price > item.product.price
+                            %}
+                            <span class="text-muted text-decoration-line-through fs-6 ms-1">
+                                ${{ item.product.compare_at_price }}
+                            </span>
+                            {% endif %}
+                            <div>
+                                <a href="javascript: void(0);"
+                                    class="btn btn-sm btn-outline-secondary"
+                                    aria-label="Add to wishlist"
+                                    onclick="toggleWishlist(this, {{item.product_id}})">
+                                    {% if item.product_id in wishlisted_product_ids: %}
+                                    <i class="bi bi-heart-fill text-danger"></i>
+                                    {% else: %}
+                                    <i class="bi bi-heart"></i>
+                                    {% endif %}
+                                </a>
                                 <button class="btn btn-sm btn-brand add-cart"><i class="bi bi-bag-plus"></i> Add
                                 </button>
                             </div>
@@ -26,60 +50,10 @@
                     </div>
                 </div>
             </div>
-            <div class="col-6 col-md-4 col-lg-3">
-                <div class="card product h-100 border-0">
-                    <a href="product.html" class="ratio ratio-1x1 overflow-hidden rounded"><img
-                            src="https://picsum.photos/seed/shop3/600/600" class="object-fit-cover"
-                            alt="Everyday Sneaker"></a>
-                    <div class="pt-3"><small class="text-muted">Shoes</small>
-                        <h3 class="h6 mb-1"><a href="product.html" class="text-reset text-decoration-none">Everyday
-                            Sneaker</a></h3>
-                        <div class="d-flex justify-content-between align-items-center"><strong>$98</strong>
-                            <div><a href="wishlist.html" class="btn btn-sm btn-outline-secondary"
-                                    aria-label="Add to wishlist"><i class="bi bi-heart"></i></a>
-                                <button class="btn btn-sm btn-brand add-cart"><i class="bi bi-bag-plus"></i> Add
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-6 col-md-4 col-lg-3">
-                <div class="card product h-100 border-0">
-                    <a href="product.html" class="ratio ratio-1x1 overflow-hidden rounded"><img
-                            src="https://picsum.photos/seed/shop4/600/600" class="object-fit-cover"
-                            alt="Wool Beanie"></a>
-                    <div class="pt-3"><small class="text-muted">Accessories</small>
-                        <h3 class="h6 mb-1"><a href="product.html" class="text-reset text-decoration-none">Wool
-                            Beanie</a></h3>
-                        <div class="d-flex justify-content-between align-items-center"><strong>$24</strong>
-                            <div><a href="wishlist.html" class="btn btn-sm btn-outline-secondary"
-                                    aria-label="Add to wishlist"><i class="bi bi-heart"></i></a>
-                                <button class="btn btn-sm btn-brand add-cart"><i class="bi bi-bag-plus"></i> Add
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-6 col-md-4 col-lg-3">
-                <div class="card product h-100 border-0">
-                    <a href="product.html" class="ratio ratio-1x1 overflow-hidden rounded"><img
-                            src="https://picsum.photos/seed/shop5/600/600" class="object-fit-cover"
-                            alt="Brass Desk Lamp"></a>
-                    <div class="pt-3"><small class="text-muted">Home</small>
-                        <h3 class="h6 mb-1"><a href="product.html" class="text-reset text-decoration-none">Brass Desk
-                            Lamp</a></h3>
-                        <div class="d-flex justify-content-between align-items-center"><strong>$76</strong>
-                            <div><a href="wishlist.html" class="btn btn-sm btn-outline-secondary"
-                                    aria-label="Add to wishlist"><i class="bi bi-heart"></i></a>
-                                <button class="btn btn-sm btn-brand add-cart"><i class="bi bi-bag-plus"></i> Add
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            {% endfor %}
+            {% else: %}
+            <p>No products found.</p>
+            {% endif %}
         </div>
     </div>
 </main>

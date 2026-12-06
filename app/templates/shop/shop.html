@@ -34,7 +34,8 @@
                     {% for product in products: %}
                     <div class="col-6 col-md-4 col-lg-3">
                         <div class="card product h-100 border-0">
-                            <a href="{{ url_for('product', product_slug=product.slug) }}" class="ratio ratio-1x1 overflow-hidden rounded">
+                            <a href="{{ url_for('product', product_slug=product.slug) }}"
+                               class="ratio ratio-1x1 overflow-hidden rounded">
                                 <img src="{{ product.main_image }}" class="object-fit-cover" alt="{{ product.name }}">
                             </a>
                             <div class="pt-3"><small class="text-muted">{{ product.category.name }}</small>
@@ -55,9 +56,18 @@
                                     </div>
 
                                     <div>
-                                        <a href="{{ url_for('wishlist') }}" class="btn btn-sm btn-outline-secondary"
-                                           aria-label="Add to wishlist"><i class="bi bi-heart"></i></a>
-                                        <button class="btn btn-sm btn-brand add-cart"><i class="bi bi-bag-plus"></i> Add
+                                        <a href="javascript: void(0);"
+                                           class="btn btn-sm btn-outline-secondary"
+                                           aria-label="Add to wishlist"
+                                           onclick="toggleWishlist(this, {{product.id}})">
+                                            {% if product.id in wishlisted_product_ids: %}
+                                            <i class="bi bi-heart-fill text-danger"></i>
+                                            {% else: %}
+                                            <i class="bi bi-heart"></i>
+                                            {% endif %}
+                                        </a>
+                                        <button class="btn btn-sm btn-brand add-cart">
+                                            <i class="bi bi-bag-plus"></i> Add
                                         </button>
                                     </div>
                                 </div>
@@ -119,5 +129,6 @@
 
 
 {% block scripts %}
+{{ super() }}
 <script type="text/javascript" src="{{ url_for('static', filename='js/filter.js') }}"></script>
 {% endblock %}
