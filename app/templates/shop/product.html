@@ -41,7 +41,7 @@
                                class="btn-check variant-select"
                                name="variant_{{ product.id }}"
                                id="size-{{ product.id }}-{{ variant.size }}"
-                               value="{{ variant.size }}"
+                               value="{{ variant.id }}"
                                {% if loop.first %}checked{% endif %}
                         >
                         <label class="btn btn-outline-dark me-1" for="size-{{ product.id }}-{{ variant.size }}">
@@ -52,7 +52,7 @@
                 {% endif %}
                 <div class="d-flex gap-2 mb-3">
                     <input type="number" id="qty" class="form-control w-auto" value="1" min="1" style="width:90px" aria-label="Quantity">
-                    <button class="btn btn-brand btn-lg flex-grow-1 add-cart">Add to cart</button>
+                    <button class="btn btn-brand btn-lg flex-grow-1 add-cart" data-pro-id="{{ product.id }}">Add to cart</button>
                     <a href="javascript: void(0);"
                        class="btn btn-outline-dark btn-lg"
                        aria-label="Wishlist"

@@ -43,7 +43,7 @@ class Category(db.Model):
 	deleted_at: Mapped[datetime] = mapped_column(DateTime, nullable=True)
 
 	# Relationships
-	product = relationship("Product", back_populates="category")
+	products = relationship("Product", back_populates="category")
 
 
 
@@ -74,7 +74,7 @@ class Product(db.Model):
 	deleted_at: Mapped[datetime] = mapped_column(DateTime, nullable=True)
 
 	# Relationships
-	category = relationship("Category", back_populates="product")
+	category = relationship("Category", back_populates="products")
 	images = relationship("ProductImage", back_populates="product", cascade="all, delete-orphan")
 	variants = relationship("ProductVariant", back_populates="product", cascade="all, delete-orphan")
 	product_reviews = relationship("ProductReview", back_populates="product", cascade="all, delete-orphan")
@@ -91,7 +91,7 @@ class ProductImage(db.Model):
 	sort_order: Mapped[int] = mapped_column(Integer,default=0, nullable=False)
 
 	# Relationship
-	product = relationship("Product", back_populates="images")
+	product = Relationship("Product", back_populates="images")
 
 
 
@@ -104,7 +104,7 @@ class ProductVariant(db.Model):
 	size: Mapped[str] = mapped_column(String(20), nullable=False)	# e.g., "S", "M", "L", "XL"
 
 	# Relationship
-	product = relationship("Product", back_populates="variants")
+	product = Relationship("Product", back_populates="variants")
 
 
 # Product Variants
@@ -121,7 +121,7 @@ class ProductReview(db.Model):
 
 	# Relationship
 	product = relationship("Product", back_populates="product_reviews")
-	author = relationship("User")
+	author = Relationship("User")
 
 
 # Wishlist
@@ -135,6 +135,37 @@ class Wishlist(db.Model):
 	created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.now)
 
 	# Relationships
-	user = Relationship("User", back_populates="wishlist_items")
+	user = relationship("User", back_populates="wishlist_items")
 	variant = relationship("ProductVariant")
 	product = relationship("Product")
+
+
+# Cart
+class Cart(db.Model):
+	__tablename__ = 'carts'
+
+	id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True, nullable=False)
+	session_id = db.Column(db.String(100), nullable=True, index=True)
+	user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=True, index=True)
+	created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.now)
+
+	# Relationship
+	user = relationship("User")
+	items = relationship('CartItem', back_populates='cart', cascade="all, delete-orphan")
+
+
+# Cart Items
+class CartItem(db.Model):
+	__tablename__ = 'cart_items'
+
+	id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True, nullable=False)
+	cart_id: Mapped[int] = mapped_column(Integer, ForeignKey("carts.id"), nullable=False)
+	product_id: Mapped[int] = mapped_column(Integer, ForeignKey("products.id"), nullable=False)
+	variant_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("product_variants.id"), nullable=True)
+	quantity: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+	created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.now)
+
+	# Relationship
+	cart = relationship('Cart', back_populates='items')
+	product = relationship("Product")
+	variant = relationship("ProductVariant")

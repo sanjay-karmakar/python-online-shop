@@ -32,7 +32,7 @@
 
             {% for category in categories: %}
             <div class="col-6 col-md-3">
-                <a href="{{ url_for('shop') }}" class="cat d-block position-relative rounded overflow-hidden">
+                <a href="{{ url_for('shop', category=category.slug) }}" class="cat d-block position-relative rounded overflow-hidden">
                     <img src="{{ category.image }}" class="w-100" alt="{{ category.name }}">
                     <span class="cat-label">{{ category.name }}</span></a>
             </div>
@@ -69,9 +69,16 @@
                                 </small>
                             {% endif %}
                             <div>
-                                <a href="{{ url_for('wishlist') }}" class="btn btn-sm btn-outline-secondary"
-                                    aria-label="Add to wishlist">
+                                <a href="javascript: void(0);"
+                                   class="btn btn-sm btn-outline-secondary"
+                                    aria-label="Add to wishlist"
+                                    onclick="toggleWishlist(this, {{ product.id }})"
+                                >
+                                    {% if product.id in wishlisted_product_ids: %}
+                                    <i class="bi bi-heart-fill text-danger"></i>
+                                    {% else: %}
                                     <i class="bi bi-heart"></i>
+                                    {% endif %}
                                 </a>
                                 <button class="btn btn-sm btn-brand add-cart">
                                     <i class="bi bi-bag-plus"></i> Add

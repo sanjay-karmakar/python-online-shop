@@ -1,95 +1,124 @@
-// Simple demo cart stored in localStorage. Replace with your backend.
-const KEY = 'cart', $ = s => document.querySelector(s);
-const get = () => {
-    try {
-        return JSON.parse(localStorage.getItem(KEY)) || []
-    } catch (e) {
-        return []
-    }
-};
-const save = c => {
-    try {
-        localStorage.setItem(KEY, JSON.stringify(c))
-    } catch (e) {
-    }
-    count();
-};
-const money = n => '$' + n.toFixed(2);
+document.addEventListener('click', async e => {
+    // e.preventDefault()
+    // e.stopPropagation()
 
-function count() {
-    const b = $('#cart-count');
-    if (b) b.textContent = get().reduce((s, i) => s + i.qty, 0)
-}
-
-document.addEventListener('click', e => {
     const b = e.target.closest('.add-cart');
-    if (b) {
-        const box = b.closest('.product') || document;
-        const name = (box.querySelector('h3,h1') || {}).textContent.trim();
-        const price = parseFloat((box.querySelector('strong') || document.querySelector('.h3')).textContent.replace(/[^0-9.]/g, '') || 0);
-        const img = (box.querySelector('img') || {}).src;
-        const qty = parseInt(($('#qty') || {}).value) || 1;
-        const c = get(), f = c.find(i => i.name === name);
-        f ? f.qty += qty : c.push({name, price, img, qty});
-        save(c);
-        bootstrap.Toast.getOrCreateInstance($('#toast')).show();
-    }
-    const t = e.target.closest('.thumb');
-    if (t) $('#main-img').src = t.dataset.full;
-    const r = e.target.closest('.remove');
-    if (r) {
-        const c = get();
-        c.splice(+r.dataset.i, 1);
-        save(c);
-        render();
+    if (!b) return;
+
+    e.preventDefault();
+
+    // Prevent double-clicks while the request is processing
+    if (b.disabled) return;
+
+    const prodId = parseInt(b.getAttribute('data-pro-id'))
+    const selectedVariant = document.querySelector(`input[name="variant_${prodId}"]:checked`);
+    const variId = selectedVariant ? parseInt(selectedVariant.value) : null
+
+    const qtyInput = document.querySelector('#qty');
+    const qty = parseInt(qtyInput?.value, 10) || 1;
+
+    // Set loading state
+    const originalText = b.innerHTML;
+    b.disabled = true;
+    b.innerHTML = '<span class="spinner"></span>\n' +
+        '  <span>Adding...</span>';
+
+    try {
+        const response = await fetch('/add-to-cart', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                product_id: prodId,
+                variant_id: variId,
+                quantity: qty
+            })
+        })
+
+        const result = await response.json()
+        // console.log(response,result)
+
+        if (response.ok) {
+            // 1. Update cart count badge in navbar (if your backend returns the new total)
+            const cartBadge = document.querySelector('#cart-count');
+            console.log(cartBadge)
+
+            if (cartBadge && result.total_items !== undefined) {
+                cartBadge.textContent = result.total_items;
+            }
+
+            // 2. Give visual confirmation on the button
+            b.innerHTML = 'Added!';
+
+            // 3. Enable Toast message
+            showToast(result.message, result.status);
+        } else {
+            showToast('Something went wrong. Please check your connection and try again.', 'error');
+        }
+
+    } catch (e) {
+        showToast(`Network error: ${e}`, 'error');
+    } finally {
+        // Always reset the button after 1.5s, whether it succeeded or failed
+        setTimeout(() => {
+            b.innerHTML = originalText; // Keep innerHTML here in case originalText has an icon
+            b.disabled = false;
+        }, 1500);
     }
 });
-document.addEventListener('change', e => {
-    if (e.target.matches('.cart-qty')) {
-        const c = get();
-        c[+e.target.dataset.i].qty = Math.max(1, +e.target.value);
-        save(c);
-        render();
-    }
-});
-
-function render() {
-    const c = get(), sub = c.reduce((s, i) => s + i.price * i.qty, 0), ship = sub > 75 || !sub ? 0 : 6;
-    const body = $('#cart-body');
-    if (body) {
-        body.innerHTML = c.map((i, n) => `<tr><td><img src="${i.img}" width="56" class="rounded me-2" alt="">${i.name}</td><td>${money(i.price)}</td><td><input type="number" min="1" value="${i.qty}" data-i="${n}" class="form-control cart-qty" style="width:80px" aria-label="Quantity"></td><td>${money(i.price * i.qty)}</td><td><button class="btn btn-sm btn-outline-danger remove" data-i="${n}" aria-label="Remove"><i class="bi bi-trash"></i></button></td></tr>`).join('');
-        $('#cart-empty').classList.toggle('d-none', c.length > 0);
-    }
-    const co = $('#co-items');
-    if (co) co.innerHTML = c.map(i => `<li class="d-flex justify-content-between"><span>${i.name} × ${i.qty}</span><span>${money(i.price * i.qty)}</span></li>`).join('');
-    if ($('#subtotal')) $('#subtotal').textContent = money(sub);
-    if ($('#ship')) $('#ship').textContent = money(ship);
-    if ($('#total')) $('#total').textContent = money(sub + ship);
-}
-
-document.querySelectorAll('.needs-validation').forEach(f => f.addEventListener('submit', e => {
-    if (!f.checkValidity()) {
-        e.preventDefault();
-        e.stopPropagation()
-    }
-    f.classList.add('was-validated')
-}));
-count();
-render();
 
 
+// Toggle wishlist
 async function toggleWishlist(btn, productId) {
-    // 1. Properly query the checked radio button matching the dynamic product ID
     const variant_select = document.querySelector(`input[name="variant_${productId}"]:checked`)
-    
     const vari_id = variant_select ? variant_select.value : ''
 
-    const response = await fetch(
-        `/wishlist/toggle/${productId}?variant_id=${vari_id}`,
-        { method: 'POST' }
+    const response = await fetch(`/wishlist/toggle/${productId}?variant_id=${vari_id}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+        }
     )
     if (response.redirected) return window.location.href = response.url
 
     const data = await response.json()
     btn.querySelector('i').className = data.added ? 'bi bi-heart-fill text-danger' : 'bi bi-heart';
 }
+
+
+// Toast Section
+function showToast(message, type = 'info', duration = 3000) {
+    // 1. Find or create the toast container
+    let container = document.getElementById('toast-container');
+
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'toast-container';
+        document.body.appendChild(container);
+    } else {
+        // Clear any existing toasts first
+        container.innerHTML = '';
+    }
+
+    // 2. Create the fresh toast element
+    const toast = document.createElement('div');
+    toast.className = `custom-toast ${type}`;
+    toast.innerHTML = `<span>${message}</span><button type="button" class="toast-close" onclick="this.parentElement.remove()">&times;</button>`;
+
+    // 3. Append to container and trigger entry animation
+    container.appendChild(toast);
+    requestAnimationFrame(() => toast.classList.add('show'));
+
+    // 4. Remove after duration expires
+    setTimeout(() => {
+        toast.classList.remove('show');
+        // Wait for the fade-out transition to finish before removing from DOM
+        toast.addEventListener('transitionend', () => toast.remove());
+    }, duration);
+}
+
+
+
+

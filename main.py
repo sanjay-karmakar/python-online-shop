@@ -1,11 +1,12 @@
 import os
+import uuid
 from pprint import pprint
 from urllib.parse import quote_plus
 
 import math
 
 from dotenv import load_dotenv
-from flask import Flask, render_template, redirect, request, url_for, abort, flash, jsonify
+from flask import Flask, render_template, redirect, request, url_for, abort, flash, jsonify,session
 from flask_bootstrap import Bootstrap5
 
 from app.forms import RegistrationForm, LoginForm
@@ -58,7 +59,8 @@ app.config['SQLALCHEMY_DATABASE_URI'] = (
 db.init_app(app)
 
 # Import models AFTER db.init_app(app) so db.create_all() sees them
-from app.models import User, Category, Product, ProductReview, Wishlist
+from app.models import User, Category, Product, ProductReview, Wishlist, Cart, CartItem
+
 with app.app_context():
 	db.create_all()
 # End:: Database section
@@ -255,13 +257,199 @@ def toggle_wishlist(product_id):
 		added = False
 	else:
 		db.session.add(
-			Wishlist(user_id=current_user.id, product_id=product_id, variant_id=variant_id)
+			Wishlist(
+				user_id=current_user.id,
+				product_id=product_id,
+				variant_id=variant_id
+			)
 		)
 		added = True
 
 	db.session.commit()
 
-	return jsonify({"added": added})
+	return jsonify({"added": added}), 200
+
+
+# """Cart section"""
+
+# Get cart details
+def get_or_create_cart():
+	"""Finds an existing cart or creates a new one for logged-in or guest users."""
+	if current_user.is_authenticated:
+		cart_details = db.session.execute(
+			db.select(Cart)
+			.where(Cart.user_id == current_user.id)
+		).scalar_one_or_none()
+
+		if not cart_details:
+			cart_details = Cart(user_id=current_user.id)
+			db.session.add(cart_details)
+			db.session.commit()
+	else:
+		# Assign a unique ID to the guest's browser session if they don't have one
+		if 'guest_user_id' not in session:
+			session['guest_user_id'] = uuid.uuid4().hex
+
+		guest_user_id = session['guest_user_id']
+
+		cart_details = db.session.execute(
+			db.select(Cart)
+			.where(Cart.session_id == guest_user_id)
+		).scalar_one_or_none()
+
+		if not cart_details:
+			cart_details = Cart(session_id=guest_user_id)
+			db.session.add(cart_details)
+			db.session.commit()
+
+	return cart_details
+
+
+# Merge guest cart
+def merge_guest_cart(user_id):
+	"""Merges a guest session cart into a logged-in user's cart."""
+	guest_user_id = session.get('guest_user_id')
+	if not guest_user_id:
+		# safely removes the 'guest_user_id' key from a user's session dictionary and returns its value,
+		# without raising an error if the key does not exist.
+		session.pop('guest_user_id', None)
+		return
+
+	# Find the guest cart
+	guest_cart = db.session.execute(
+		db.select(Cart).where(Cart.session_id == guest_user_id)
+	).scalar_one_or_none()
+	if not guest_cart:
+		session.pop('guest_user_id', None)
+		return
+
+	# Find or create the user's cart
+	user_cart = db.session.execute(
+		db.select(Cart).where(Cart.user_id == user_id)
+	).scalar_one_or_none()
+	if not user_cart:
+		# If the user has no existing cart, just reassign the guest cart to them
+		guest_cart.user_id = user_id
+		guest_cart.session_id = None
+		db.session.commit()
+		session.pop('guest_user_id', None)
+		return
+
+	# Merge items from guest_cart into user_cart
+	for guest_item in list(guest_cart.items):
+		existing_item = db.session.execute(
+			db.select(CartItem)
+			.where(
+				CartItem.cart_id == user_cart.id,
+				CartItem.product_id == guest_item.product_id,
+				CartItem.variant_id == guest_item.variant_id
+			)
+		).scalar_one_or_none()
+
+		if existing_item:
+			existing_item.quantity += guest_item.quantity
+			guest_cart.items.remove(guest_item)  # take it out of the cart first
+			db.session.delete(guest_item)
+		else:
+			guest_item.cart = user_cart
+
+	# Flush item updates before deleting the parent cart to prevent cascade-delete issues
+	# The changes are sent to the database: A is deleted, and B's cart_id is updated to the user's cart.
+	db.session.flush()				# 1. save item changes to DB (not permanent)
+
+	# Clean up the now-empty guest cart
+	db.session.delete(guest_cart)	# 2. then delete the cart
+	db.session.commit()				# 3. make everything permanent
+
+	# Remove from session only after successful commit
+	session.pop('guest_user_id', None)
+
+	"""Step by step: Say the guest cart has two items: A (also in the user's cart) and B (new).
+	1. Before the loop:	guest_cart.items = [A, B]
+
+	2. Item A (duplicate)
+		guest_cart.items.remove(A)
+		db.session.delete(A)
+		guest_cart.items = [B]      # A is gone from the list and marked for deletion
+
+	3. Item B (new)
+		B.cart = user_cart			# SQLAlchemy automatically removes B from the old list and adds it to the new one:
+
+		guest_cart.items = []                  # B left the guest cart
+		user_cart.items  = [..., B]            # B joined the user cart
+
+	4. db.session.flush()			# The changes are sent to the database: A is deleted, and B's cart_id is updated to the user's cart.
+
+	5. db.session.delete(guest_cart)
+		SQLAlchemy asks: "Which items are in guest_cart.items?" The answer is nothing, since the list is empty. So the cascade has no items to delete, and only the empty cart row is deleted.
+
+	6. commit()
+		Everything becomes permanent. B is safely in the user's cart."""
+
+
+# Add to cart
+@app.route('/add-to-cart', methods=['POST'])
+def add_to_cart():
+	# Use silent=True so malformed JSON returns None instead of throwing a 400 HTML error
+	data = request.get_json(silent=True)
+
+	# Safely extract and validate inputs
+	try:
+		# Extract individual fields
+		product_id 	= int(data.get('product_id'))
+		raw_variant_id 	= data.get('variant_id')
+		variant_id = int(raw_variant_id) 	if raw_variant_id is not None 		else None
+		quantity	= int(data.get('quantity'))
+	except (KeyError, TypeError, ValueError):
+		return jsonify({'status': 'error', 'message': 'Invalid data types provided'}), 400
+
+
+	if not product_id or quantity < 1:
+		return jsonify({ 'status': 'error', 'message': 'Invalid product or quantity' }), 400
+
+	try:
+		# Get the user's or guest's cart
+		cart_details = get_or_create_cart()
+		if not cart_details:
+			return jsonify({'status': 'error', 'message': 'Unable to initialize cart'}), 500
+
+		# Check if this exact product + variant is already in the cart
+		existing_product = db.session.execute(
+			db.select(CartItem)
+			.where(
+				CartItem.cart_id == cart_details.id,
+				CartItem.product_id == product_id,
+				CartItem.variant_id == variant_id
+			)
+		).scalar_one_or_none()
+
+		if existing_product:
+			# Update quantity if it already exists
+			existing_product.quantity += quantity
+		else:
+			new_item = CartItem(
+				cart_id=cart_details.id,
+				product_id=product_id,
+				variant_id=variant_id,
+				quantity=quantity
+			)
+			db.session.add(new_item)
+
+		db.session.commit()
+
+		# Refresh or query sum directly to ensure accurate count
+		total_items = sum(item.quantity 	for item in cart_details.items)
+
+		return jsonify({
+			'status': 'success',
+			'message': 'Item added to cart',
+			'cart_id': cart_details.id,
+			'total_items': total_items
+		}), 200
+
+	except Exception as e:
+		db.session.rollback()
+		return jsonify({'status': 'error', 'message': str(e)}), 500
 
 
 # Cart page
@@ -338,6 +526,9 @@ def registration():
 		# return redirect(url_for("login"))
 
 		login_user(new_user, remember=True)
+		# Merge Guest cart data with logged in cart data
+		merge_guest_cart(new_user.id)
+
 		flash("Account created! Welcome to Northfield.", "success")
 		return redirect(url_for('home'))
 
@@ -369,6 +560,10 @@ def login():
 			return redirect(url_for('login'))
 		else:
 			login_user(user)
+
+			# Merge Guest cart data with logged in cart data
+			merge_guest_cart(user.id)
+
 			# flash("Successfully logged in", "Success")
 			return redirect(url_for('dashboard'))
 
