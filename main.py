@@ -11,7 +11,7 @@ from flask_bootstrap import Bootstrap5
 
 from app.forms import RegistrationForm, LoginForm
 from flask_login import LoginManager, login_user, logout_user, current_user, login_required
-from sqlalchemy import func
+from sqlalchemy import func, exists
 from sqlalchemy.orm import joinedload, selectinload, contains_eager
 from werkzeug.security import generate_password_hash, check_password_hash
 
@@ -453,9 +453,131 @@ def add_to_cart():
 
 
 # Cart page
-@app.route("/cart")
+@app.route("/cart",methods=['GET', 'POST'])
 def cart():
-	return render_template("shop/cart.html")
+	# Cart update section
+	if request.method == 'POST':
+		# Reuse your existing helper so we always verify ownership
+		user_cart = get_or_create_cart()
+
+		data = request.get_json(silent=True) or {}
+
+		try:
+			cart_item_id = int(data.get('cart_item_id'))
+		except (TypeError, ValueError):
+			return jsonify({'status': 'error', 'message': 'Invalid cart item ID'}), 400
+
+		action = data.get('action')
+		if action not in ('increase', 'decrease', 'set', 'remove'):
+			return jsonify({'status': 'error', 'message': 'Invalid action'}), 400
+
+
+		cart_item = db.session.execute(
+			db.select(CartItem).where(
+				CartItem.id == cart_item_id,
+				CartItem.cart_id == user_cart.id
+			)
+		).scalar_one_or_none()
+		if not cart_item:
+			return jsonify({'status': 'error', 'message': 'Cart item not found'}), 404
+
+		# pprint(vars(cart_item))
+		msg = 'Cart updated successfully'
+		item_removed = False
+
+		if action == 'increase':
+			cart_item.quantity += 1
+
+		elif action == 'decrease':
+			if cart_item.quantity > 1:
+				cart_item.quantity -= 1
+			else:
+				db.session.delete(cart_item)
+				item_removed = True
+				msg = 'Item removed from cart'
+
+		elif action == 'set':
+			try:
+				new_quantity = int(data.get('quantity'))
+			except (TypeError, ValueError):
+				return jsonify({'status': 'error', 'message': 'Invalid quantity'}), 400
+
+			if new_quantity < 1:
+				db.session.delete(cart_item)
+				item_removed = True
+				msg = 'Item removed from cart'
+			else:
+				cart_item.quantity = new_quantity
+
+		elif action == 'remove':
+			db.session.delete(cart_item)
+			item_removed = True
+			msg = 'Item removed successfully'
+
+		# Flush changes so exists() sees the deleted row
+		db.session.flush()
+
+		# Check if any items remain in this cart
+		has_items = db.session.execute(
+			db.select(
+				exists().where(CartItem.cart_id == user_cart.id)
+			)
+		).scalar()
+
+		if not has_items:
+			db.session.delete(user_cart)
+			db.session.commit()
+
+			return jsonify({
+				'status': 'success',
+				'message': 'Cart is now empty',
+				'removed': True,
+				'cart_deleted': True,
+				'item_total': "0.00",
+				'cart_subtotal': "0.00",
+				'shipping': "0.00",
+				'grand_total': "0.00",
+				'total_items': 0
+			}), 200
+
+		db.session.commit()
+		db.session.expire(user_cart, ['items'])
+
+		# Reuse your model's @property methods directly
+		return jsonify({
+			'status': 'success',
+			'message': msg,
+			'removed': item_removed,
+			'cart_deleted': False,
+			'item_total': "0.00" if item_removed else f"{cart_item.total_price:.2f}",
+			'cart_subtotal': f"{user_cart.subtotal:.2f}",
+			'shipping': "0.00" if user_cart.subtotal > 75 else f"{10:.2f}",
+			'grand_total': f"{user_cart.grand_total:.2f}",
+			'total_items': user_cart.total_items
+		}), 200
+
+	# Fetching cart details and showing in the cart page
+	if current_user.is_authenticated:
+		cart  = db.session.execute(
+			db.select(Cart)
+			.options(
+				selectinload(Cart.items).joinedload(CartItem.product),
+				selectinload(Cart.items).joinedload(CartItem.variant),
+			)
+			.where(Cart.user_id == current_user.id)
+		).scalar_one_or_none()
+	else:
+		guest_id = session.get('guest_user_id')
+		cart = db.session.execute(
+			db.select(Cart)
+			.options(
+				selectinload(Cart.items).joinedload(CartItem.product),
+				selectinload(Cart.items).joinedload(CartItem.variant),
+			)
+			.where(Cart.session_id == guest_id)
+		).scalar_one_or_none()
+
+	return render_template("shop/cart.html", cart=cart)
 
 
 # Checkout page
@@ -616,9 +738,6 @@ def page_not_found(error):
 	return render_template("errors/404.html"), 404
 
 
-
-
-
 # Wishlisted items
 @app.context_processor
 def inject_wishlist():
@@ -630,6 +749,26 @@ def inject_wishlist():
 		wishlisted_product_ids = [item.product_id	for item in wishlists]
 
 	return dict(wishlisted_product_ids=wishlisted_product_ids)
+
+
+# Cart count
+@app.context_processor
+def inject_cart_count():
+	cart = None
+
+	if current_user.is_authenticated:
+		cart  = db.session.execute(
+			db.select(Cart).where(Cart.user_id == current_user.id)
+		).scalar_one_or_none()
+	else:
+		guest_id = session.get('guest_user_id')
+		cart = db.session.execute(
+			db.select(Cart).where(Cart.session_id == guest_id)
+		).scalar_one_or_none()
+
+	total_quantity = sum(item.quantity for item in cart.items) if cart else 0
+
+	return dict(cart_count=total_quantity)
 
 
 

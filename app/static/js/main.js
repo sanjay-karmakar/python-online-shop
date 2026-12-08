@@ -42,7 +42,7 @@ document.addEventListener('click', async e => {
         if (response.ok) {
             // 1. Update cart count badge in navbar (if your backend returns the new total)
             const cartBadge = document.querySelector('#cart-count');
-            console.log(cartBadge)
+            // console.log(cartBadge)
 
             if (cartBadge && result.total_items !== undefined) {
                 cartBadge.textContent = result.total_items;
@@ -52,7 +52,7 @@ document.addEventListener('click', async e => {
             b.innerHTML = 'Added!';
 
             // 3. Enable Toast message
-            showToast(result.message, result.status);
+            showToast(result.message, result.status || 'success');
         } else {
             showToast('Something went wrong. Please check your connection and try again.', 'error');
         }
@@ -67,6 +67,75 @@ document.addEventListener('click', async e => {
         }, 1500);
     }
 });
+
+
+// updateCart
+async function updateCart(event, cartItemId, action = 'default') {
+    if (event) event.preventDefault();
+    // Your existing async cart logic goes here...
+    console.log(`Updating item ${cartItemId} with action: ${action}`);
+
+    const loader = document.querySelector('#loader-overlay')
+
+    try {
+        if (loader) loader.style.display = 'flex';
+
+        const response = await fetch(`/cart`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                cart_item_id: cartItemId,
+                action: action
+            })
+        })
+
+        const result = await response.json()
+
+        if (!response.ok) {
+            showToast(result.message || 'Failed to update cart.', 'error');
+            return;
+        }
+
+        // 1. Update header cart badge
+        const cartBadge = document.querySelector('#cart-count');
+        if (cartBadge && result.total_items !== undefined) {
+            cartBadge.textContent = result.total_items;
+        }
+
+        // 2. Remove the deleted table row
+        if (result.removed) {
+            const row = document.querySelector(`#row-${cartItemId}`);
+            row?.remove();
+        }
+
+        // 3. If the entire cart was deleted, swap the container with the empty message
+        if (result.cart_deleted) {
+            document.querySelector('#cart-wrapper').innerHTML = `
+                    <p id="cart-empty" class="text-center py-5">
+                        Your cart is empty.
+                        <a href="/shop">Continue shopping</a>
+                    </p>`
+            showToast(result.message || 'Cart is now empty', result.status || 'success');
+        } else {
+            // 4. Update Order Summary & Header Badge
+            document.querySelector('#subtotal-item').textContent = `Subtotal (${result.total_items} items)`
+            document.querySelector('#subtotal').innerHTML = `$${result.cart_subtotal}`
+            document.querySelector('#ship').innerHTML = `$${result.shipping}`
+            document.querySelector('#total').innerHTML = `$${result.grand_total}`
+            document.querySelector('#cart-count').textContent = result.total_items
+        }
+
+        // 5. Show success toast
+        showToast(result.message || 'Cart updated', result.status || 'success');
+
+    } catch (e) {
+        showToast(`Network error: ${e}`, 'error');
+    } finally {
+        if (loader) loader.style.display = 'none';  // Disable loader when done
+    }
+}
 
 
 // Toggle wishlist
@@ -88,9 +157,7 @@ async function toggleWishlist(btn, productId) {
 }
 
 
-// Toast Section
-function showToast(message, type = 'info', duration = 3000) {
-    // 1. Find or create the toast container
+function showToast(message, type = 'info', duration = 2000) {
     let container = document.getElementById('toast-container');
 
     if (!container) {
@@ -98,27 +165,20 @@ function showToast(message, type = 'info', duration = 3000) {
         container.id = 'toast-container';
         document.body.appendChild(container);
     } else {
-        // Clear any existing toasts first
         container.innerHTML = '';
     }
 
-    // 2. Create the fresh toast element
     const toast = document.createElement('div');
     toast.className = `custom-toast ${type}`;
     toast.innerHTML = `<span>${message}</span><button type="button" class="toast-close" onclick="this.parentElement.remove()">&times;</button>`;
 
-    // 3. Append to container and trigger entry animation
     container.appendChild(toast);
     requestAnimationFrame(() => toast.classList.add('show'));
 
-    // 4. Remove after duration expires
+    // Auto-dismiss after duration
     setTimeout(() => {
         toast.classList.remove('show');
-        // Wait for the fade-out transition to finish before removing from DOM
-        toast.addEventListener('transitionend', () => toast.remove());
+        // Guaranteed removal after 500ms fade-out (even if CSS transition isn't defined)
+        setTimeout(() => toast.remove(), 500);
     }, duration);
 }
-
-
-
-

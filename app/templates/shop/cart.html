@@ -8,7 +8,8 @@
             <h1 class="h3 mb-0">Your cart</h1>
         </div>
     </section>
-    <div class="container py-4">
+    <div class="container py-4" id="cart-wrapper">
+        {% if cart and cart.items: %}
         <div class="row g-4">
             <div class="col-lg-8">
                 <div class="table-responsive">
@@ -22,11 +23,34 @@
                                 <th></th>
                             </tr>
                         </thead>
-                        <tbody id="cart-body"></tbody>
+                        <tbody id="cart-body">
+                        {% for item in cart.items: %}
+                        <tr id="row-{{ item.id }}">
+                            <td>
+                                <img src="{{ item.product.main_image }}" width="56" class="rounded me-2" alt="{{ item.product.name }}">
+                                {{ item.product.name }}
+                                {% if item.variant %}
+                                    <small class="text-muted">(Size: {{ item.variant.size }})</small>
+                                {% endif %}
+                            </td>
+                            <td>${{ "%.2f"|format(item.product.price) }}</td>
+                            <td>
+                                <input type="number" min="1" value="{{ item.quantity }}" data-id="{{ item.id }}" class="form-control cart-qty" style="width:80px" aria-label="Quantity">
+                            </td>
+                            <td>${{ "%.2f"|format(item.total_price) }}</td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-danger remove"
+                                    data-id="{{ item.id }}"
+                                    aria-label="Remove"
+                                    onclick="updateCart(event, {{ item.id }}, 'remove')"
+                                ><i class="bi bi-trash"></i></button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        </tbody>
                     </table>
                 </div>
-                <p id="cart-empty" class="text-center py-5 d-none">Your cart is empty. <a href="shop.html">Continue
-                    shopping</a></p></div>
+            </div>
             <div class="col-lg-4">
                 <div class="border rounded p-4"><h2 class="h5">Order summary</h2>
                     <div class="input-group my-3">
@@ -34,20 +58,26 @@
                         <button class="btn btn-outline-dark">Apply</button>
                     </div>
                     <div class="d-flex justify-content-between">
-                        <span>Subtotal</span>
-                        <span id="subtotal">$0.00</span>
+                        <span id="subtotal-item">Subtotal ({{ cart.total_items }} items)</span>
+                        <span id="subtotal">${{ "%.2f"|format(cart.subtotal) }}</span>
                     </div>
                     <div class="d-flex justify-content-between">
                         <span>Shipping</span>
-                        <span id="ship">$0.00</span></div>
+                        <span id="ship">${{ "%.2f"|format(0) if cart.subtotal > 75 else "%.2f"|format(10) }}</span></div>
                     <hr>
                     <div class="d-flex justify-content-between fw-bold">
                         <span>Total</span>
-                        <span id="total">$0.00</span>
+                        <span id="total">${{ "%.2f"|format(cart.grand_total) }}</span>
                     </div>
                     <a href="{{ url_for('checkout') }}" class="btn btn-brand w-100 mt-3">Go to checkout</a></div>
             </div>
         </div>
+        {% else: %}
+        <p id="cart-empty" class="text-center py-5">
+            Your cart is empty.
+            <a href="{{ url_for('shop') }}">Continue shopping</a>
+        </p>
+        {% endif %}
     </div>
 </main>
 {% endblock %}

@@ -51,7 +51,9 @@
                     </a>
                     <a href="{{ url_for('cart') }}" class="btn btn-dark position-relative" aria-label="Cart">
                         <i class="bi bi-bag"></i>
-                        <span id="cart-count" class="badge rounded-pill bg-danger position-absolute top-0 start-100 translate-middle">0</span>
+                        <span id="cart-count" class="badge rounded-pill bg-danger position-absolute top-0 start-100 translate-middle">
+                            {{ cart_count }}
+                        </span>
                     </a>
                 </div>
 

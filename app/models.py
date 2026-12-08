@@ -153,6 +153,21 @@ class Cart(db.Model):
 	user = relationship("User")
 	items = relationship('CartItem', back_populates='cart', cascade="all, delete-orphan")
 
+	# @property methods automatically calculate totals on the fly whenever you access them
+	@property
+	def subtotal(self):
+		return sum(item.total_price		for item in self.items)
+
+	@property
+	def total_items(self):
+		return sum(item.quantity		for item in self.items)
+
+	@property
+	def grand_total(self):
+		shipping = 0 if self.subtotal > 75 	else 10
+		return self.subtotal + shipping
+
+
 
 # Cart Items
 class CartItem(db.Model):
@@ -169,3 +184,8 @@ class CartItem(db.Model):
 	cart = relationship('Cart', back_populates='items')
 	product = relationship("Product")
 	variant = relationship("ProductVariant")
+
+	# @property methods automatically calculate totals on the fly whenever you access them
+	@property
+	def total_price(self):
+		return self.product.price * self.quantity
