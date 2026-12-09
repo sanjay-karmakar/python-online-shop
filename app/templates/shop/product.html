@@ -110,9 +110,9 @@
                             <strong>${{ rel_prod.price }}</strong>
                             {% if rel_prod.compare_at_price and rel_prod.compare_at_price > rel_prod.price
                             %}
-                            <span class="text-muted text-decoration-line-through fs-6 ms-1">
+                            <small class="text-muted text-decoration-line-through ms-1">
                                 ${{ rel_prod.compare_at_price }}
-                            </span>
+                            </small>
                             {% endif %}
 
                             <div>
@@ -126,7 +126,7 @@
                                    <i class="bi bi-heart"></i>
                                    {% endif %}
                                 </a>
-                                <button class="btn btn-sm btn-brand add-cart">
+                                <button class="btn btn-sm btn-brand add-cart" data-pro-id="{{ rel_prod.id }}">
                                     <i class="bi bi-bag-plus"></i> Add
                                 </button>
                             </div>

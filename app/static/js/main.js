@@ -1,7 +1,4 @@
 document.addEventListener('click', async e => {
-    // e.preventDefault()
-    // e.stopPropagation()
-
     const b = e.target.closest('.add-cart');
     if (!b) return;
 

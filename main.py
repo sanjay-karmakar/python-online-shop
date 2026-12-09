@@ -398,16 +398,36 @@ def add_to_cart():
 		# Extract individual fields
 		product_id 	= int(data.get('product_id'))
 		raw_variant_id 	= data.get('variant_id')
-		variant_id = int(raw_variant_id) 	if raw_variant_id is not None 		else None
-		quantity	= int(data.get('quantity'))
-	except (KeyError, TypeError, ValueError):
+		variant_id = int(raw_variant_id) 	if raw_variant_id not in (None,"") 		else None
+		quantity	= int(data.get('quantity')) if data.get('quantity') is not None else 1
+	except (KeyError, TypeError, ValueError, AttributeError):
 		return jsonify({'status': 'error', 'message': 'Invalid data types provided'}), 400
-
 
 	if not product_id or quantity < 1:
 		return jsonify({ 'status': 'error', 'message': 'Invalid product or quantity' }), 400
 
 	try:
+		product_details = db.session.execute(
+			db.select(Product)
+			.options(
+				selectinload(Product.variants)
+			)
+			.where(Product.id == product_id, Product.deleted_at.is_(None))
+		).scalar_one_or_none()
+
+		if not product_details:
+			return jsonify({'status': 'error', 'message': 'Product not found'}), 404
+
+		if variant_id:
+			valid_variant_ids = [v.id for v in product_details.variants]
+			# OR valid_variant_ids = {v.id for v in product_details.variants}
+			pprint(valid_variant_ids)
+			if variant_id not in valid_variant_ids:
+				return jsonify({'status': 'error', 'message': 'Invalid variant for this product'}), 400
+
+		elif product_details.variants:
+			variant_id = product_details.variants[0].id
+
 		# Get the user's or guest's cart
 		cart_details = get_or_create_cart()
 		if not cart_details:
@@ -437,14 +457,11 @@ def add_to_cart():
 
 		db.session.commit()
 
-		# Refresh or query sum directly to ensure accurate count
-		total_items = sum(item.quantity 	for item in cart_details.items)
-
 		return jsonify({
 			'status': 'success',
 			'message': 'Item added to cart',
 			'cart_id': cart_details.id,
-			'total_items': total_items
+			'total_items': cart_details.total_items
 		}), 200
 
 	except Exception as e:
