@@ -35,9 +35,16 @@
                             </td>
                             <td>${{ "%.2f"|format(item.product.price) }}</td>
                             <td>
-                                <input type="number" min="1" value="{{ item.quantity }}" data-id="{{ item.id }}" class="form-control cart-qty" style="width:80px" aria-label="Quantity">
+                                <input type="number"
+                                       min="1"
+                                       name="quantity_{{item.id}}"
+                                       id="quantity-{{item.id}}"
+                                       value="{{ item.quantity }}"
+                                       data-id="{{ item.id }}"
+                                       onchange="updateCart(event, {{ item.id }})"
+                                       class="form-control cart-qty" style="width:80px" aria-label="Quantity">
                             </td>
-                            <td>${{ "%.2f"|format(item.total_price) }}</td>
+                            <td id="item-total-{{ item.id }}">${{ "%.2f"|format(item.total_price) }}</td>
                             <td>
                                 <button class="btn btn-sm btn-outline-danger remove"
                                     data-id="{{ item.id }}"

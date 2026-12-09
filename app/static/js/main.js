@@ -78,7 +78,61 @@ async function updateCart(event, cartItemId, action = 'default') {
     const loader = document.querySelector('#loader-overlay')
 
     try {
+        // Quantity increase/decrease section
+        const quantityInput = document.querySelector(`#quantity-${cartItemId}`);
+        let newQty = null;
+
+        if (quantityInput) {
+            const prevQty = parseInt(quantityInput.dataset.prev || quantityInput.defaultValue, 10);
+            newQty = parseInt(quantityInput.value, 10) || 0;
+
+            // Detect increase vs decrease directly when action isn't 'remove'
+            if (action === 'default') {
+                if (newQty > prevQty) {
+                    action = 'increase';
+                } else if (newQty < prevQty) {
+                    action = 'decrease';
+                } else {
+                    return; // Value didn't actually change
+                }
+                // Save the new value so the next change compares against it
+                quantityInput.dataset.prev = newQty;
+            }
+        }
+
+        // SweetAlert confirmation before deleting an item
+        const willDelete = action === 'remove' || (quantityInput && newQty < 1);
+        if (willDelete) {
+            const confirmResult = await Swal.fire({
+                title: 'Remove item?',
+                text: 'Are you sure, you want to remove this item from your cart?',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc3545',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Yes, remove it'
+            });
+
+            // If user cancels, restore the previous input value (if changed via input) and stop
+            if (!confirmResult.isConfirmed) {
+                if (quantityInput && action !== 'remove') {
+                    const prevQty = parseInt(quantityInput.dataset.prev || quantityInput.defaultValue, 10);
+                    quantityInput.value = prevQty;
+                }
+                return;
+            }
+        }
+
+        const loaderText = document.querySelector('#loader-text');
+        if (loaderText) {
+            if (action === 'increase' || action === 'decrease') {
+                loaderText.textContent = 'Updating...';
+            } else {
+                loaderText.textContent = 'Removing...';
+            }
+        }
         if (loader) loader.style.display = 'flex';
+
 
         const response = await fetch(`/cart`, {
             method: 'POST',
@@ -87,7 +141,8 @@ async function updateCart(event, cartItemId, action = 'default') {
             },
             body: JSON.stringify({
                 cart_item_id: cartItemId,
-                action: action
+                action: action,
+                quantity: newQty
             })
         })
 
@@ -108,6 +163,11 @@ async function updateCart(event, cartItemId, action = 'default') {
         if (result.removed) {
             const row = document.querySelector(`#row-${cartItemId}`);
             row?.remove();
+        } else {
+            const itemTotalElement = document.querySelector(`#item-total-${cartItemId}`);
+            if (itemTotalElement) {
+                itemTotalElement.textContent = `$${result.item_total}`;
+            }
         }
 
         // 3. If the entire cart was deleted, swap the container with the empty message
