@@ -47,11 +47,11 @@ def load_user(user_id):
 # Start:: Database section
 from app import db
 
-DB_HOST = os.environ.get("DB_HOST", "localhost")
-DB_USER = os.environ.get("DB_USER", "root")
+DB_HOST = os.environ.get("DB_HOST")
+DB_USER = os.environ.get("DB_USER")
 DB_PASS = quote_plus(os.environ.get("DB_PASS", ""))
-DB_PORT = os.environ.get("DB_PORT", 3306)
-DB_NAME = os.environ.get("DB_NAME", "python_online_shop")
+DB_PORT = os.environ.get("DB_PORT")
+DB_NAME = os.environ.get("DB_NAME")
 
 app.config['SQLALCHEMY_DATABASE_URI'] = (
 	f"mysql+pymysql://{DB_USER}:{DB_PASS}@{DB_HOST}/{DB_NAME}?charset=utf8mb4"

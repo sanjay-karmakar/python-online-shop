@@ -65,7 +65,7 @@ flask_ecommerce/
 
 
 
-
+python -c "import secrets; print(secrets.token_hex(32))"
 
 What goes inside app/ vs. outside at the root?
 
