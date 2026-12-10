@@ -1,4 +1,5 @@
 import enum
+import os
 from datetime import datetime
 from decimal import Decimal
 
@@ -162,9 +163,15 @@ class Cart(db.Model):
 		return sum(item.quantity for item in self.items)
 
 	@property
+	def shipping_cost(self):
+		threshold = Decimal(os.environ.get("FREE_SHIPPING_THRESHOLD"))
+		shipping_amount = Decimal(os.environ.get("SHIPPING_AMOUNT"))
+
+		return Decimal("0.00") if self.subtotal > threshold else shipping_amount
+
+	@property
 	def grand_total(self):
-		shipping = 0 if self.subtotal > 75 else 10
-		return self.subtotal + shipping
+		return self.subtotal + self.shipping_cost
 
 
 # Cart Items

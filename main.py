@@ -9,7 +9,7 @@ from urllib.parse import quote_plus, urlparse
 import math
 
 from dotenv import load_dotenv
-from flask import Flask, render_template, redirect, request, url_for, abort, flash, jsonify,session
+from flask import Flask, render_template, redirect, request, url_for, abort, flash, jsonify, session
 from flask_bootstrap import Bootstrap5
 
 from app.forms import RegistrationForm, LoginForm, AddressForm
@@ -25,12 +25,11 @@ BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 
 app = Flask(
 	__name__,
-	template_folder=os.path.join(BASE_DIR, 'app',  'templates'),
-	static_folder=os.path.join(BASE_DIR, 'app',  'static'),
+	template_folder=os.path.join(BASE_DIR, 'app', 'templates'),
+	static_folder=os.path.join(BASE_DIR, 'app', 'static'),
 )
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev-fallback-secret-key")
 Bootstrap5(app)
-
 
 # Start:: Configure Login
 login_manager = LoginManager()
@@ -38,12 +37,15 @@ login_manager.login_view = "login"
 login_manager.login_message_category = "warning"
 login_manager.init_app(app)
 
+
 # Create a user_loader callback
 # "user_loader", this callback is used to reload the user object from the user ID stored in the session.
 # It should take the str ID of a user, and return the corresponding user object.
 @login_manager.user_loader
 def load_user(user_id):
 	return db.session.get(User, int(user_id))
+
+
 # End:: Configure Login
 
 
@@ -56,6 +58,10 @@ DB_PASS = quote_plus(os.environ.get("DB_PASS", ""))
 DB_PORT = os.environ.get("DB_PORT")
 DB_NAME = os.environ.get("DB_NAME")
 
+FREE_SHIPPING_THRESHOLD = Decimal(os.environ.get("FREE_SHIPPING_THRESHOLD"))
+SHIPPING_AMOUNT = Decimal(os.environ.get("SHIPPING_AMOUNT"))
+USER_PASSWORD = os.environ.get("USER_PASSWORD")
+
 app.config['SQLALCHEMY_DATABASE_URI'] = (
 	f"mysql+pymysql://{DB_USER}:{DB_PASS}@{DB_HOST}/{DB_NAME}?charset=utf8mb4"
 )
@@ -66,6 +72,8 @@ from app.models import User, Category, Product, ProductReview, Wishlist, Cart, C
 
 with app.app_context():
 	db.create_all()
+
+
 # End:: Database section
 
 
@@ -109,7 +117,7 @@ def shop():
 	page = request.args.get('page', 1, type=int)
 	per_page = 12
 
-	sort_by = request.args.get('sort_by', 'newest')		# Default to 'newest'
+	sort_by = request.args.get('sort_by', 'newest')  # Default to 'newest'
 
 	selected_categories = request.args.getlist('category')
 	selected_min_price = request.args.get('min_price', type=float)
@@ -119,7 +127,6 @@ def shop():
 	categories = db.session.execute(
 		db.select(Category).order_by(Category.name.asc())
 	).scalars().all()
-
 
 	# Query section start
 	query = (
@@ -133,7 +140,6 @@ def shop():
 		.where(Product.deleted_at.is_(None))
 	)
 
-
 	# Get lowest and highest product prices dynamically
 	price_bounds = db.session.execute(
 		db.select(func.min(Product.price), func.max(Product.price))
@@ -141,12 +147,12 @@ def shop():
 	).one()
 
 	# Fallback to 0 and 5000 if no products exist yet
-	db_min_price = math.floor(price_bounds[0]) if price_bounds[0] is not None	else 0
-	db_max_price = math.floor(price_bounds[1]) if price_bounds[1] is not None	else 5000
+	db_min_price = math.floor(price_bounds[0]) if price_bounds[0] is not None else 0
+	db_max_price = math.floor(price_bounds[1]) if price_bounds[1] is not None else 5000
 
 	# Active slider positions
-	current_min_price = selected_min_price 	if selected_min_price is not None 	else db_min_price
-	current_max_price = selected_max_price	if selected_max_price is not None 	else db_max_price
+	current_min_price = selected_min_price if selected_min_price is not None else db_min_price
+	current_max_price = selected_max_price if selected_max_price is not None else db_max_price
 
 	# Generate evenly spaced price steps for Min/Max dropdowns
 	step = max(1, math.ceil((db_max_price - db_min_price) / 5))
@@ -160,7 +166,6 @@ def shop():
 	if selected_max_price is not None:
 		query = query.where(Product.price <= selected_max_price)
 
-
 	# Map URL query values to SQLAlchemy order clauses
 	sort_options = {
 		'newest': Product.created_at.desc(),
@@ -171,7 +176,6 @@ def shop():
 	}
 	# Fallback to 'newest' if someone enters an invalid sort_by value
 	order_clause = sort_options.get(sort_by, Product.created_at.desc())
-
 
 	# Apply category filter if any checkboxes are selected
 	# tells the database to grab all products whose category slug matches any checked box
@@ -359,11 +363,11 @@ def merge_guest_cart(user_id):
 
 	# Flush item updates before deleting the parent cart to prevent cascade-delete issues
 	# The changes are sent to the database: A is deleted, and B's cart_id is updated to the user's cart.
-	db.session.flush()				# 1. save item changes to DB (not permanent)
+	db.session.flush()  # 1. save item changes to DB (not permanent)
 
 	# Clean up the now-empty guest cart
-	db.session.delete(guest_cart)	# 2. then delete the cart
-	db.session.commit()				# 3. make everything permanent
+	db.session.delete(guest_cart)  # 2. then delete the cart
+	db.session.commit()  # 3. make everything permanent
 
 	# Remove from session only after successful commit
 	session.pop('guest_user_id', None)
@@ -400,15 +404,15 @@ def add_to_cart():
 	# Safely extract and validate inputs
 	try:
 		# Extract individual fields
-		product_id 	= int(data.get('product_id'))
-		raw_variant_id 	= data.get('variant_id')
-		variant_id = int(raw_variant_id) 	if raw_variant_id not in (None,"") 		else None
-		quantity	= int(data.get('quantity')) if data.get('quantity') is not None else 1
+		product_id = int(data.get('product_id'))
+		raw_variant_id = data.get('variant_id')
+		variant_id = int(raw_variant_id) if raw_variant_id not in (None, "") else None
+		quantity = int(data.get('quantity')) if data.get('quantity') is not None else 1
 	except (KeyError, TypeError, ValueError, AttributeError):
 		return jsonify({'status': 'error', 'message': 'Invalid data types provided'}), 400
 
 	if not product_id or quantity < 1:
-		return jsonify({ 'status': 'error', 'message': 'Invalid product or quantity' }), 400
+		return jsonify({'status': 'error', 'message': 'Invalid product or quantity'}), 400
 
 	try:
 		product_details = db.session.execute(
@@ -474,7 +478,7 @@ def add_to_cart():
 
 
 # Cart page
-@app.route("/cart",methods=['GET', 'POST'])
+@app.route("/cart", methods=['GET', 'POST'])
 def cart():
 	# Cart update section
 	if request.method == 'POST':
@@ -491,7 +495,6 @@ def cart():
 		action = data.get('action')
 		if action not in ('increase', 'decrease', 'set', 'remove'):
 			return jsonify({'status': 'error', 'message': 'Invalid action'}), 400
-
 
 		cart_item = db.session.execute(
 			db.select(CartItem).where(
@@ -572,7 +575,7 @@ def cart():
 			'cart_deleted': False,
 			'item_total': "0.00" if item_removed else f"{cart_item.total_price:.2f}",
 			'cart_subtotal': f"{user_cart.subtotal:.2f}",
-			'shipping': "0.00" if user_cart.subtotal > 75 else f"{10:.2f}",
+			'shipping': f"{user_cart.shipping_cost:.2f}",
 			'grand_total': f"{user_cart.grand_total:.2f}",
 			'total_items': user_cart.total_items
 		}), 200
@@ -580,7 +583,7 @@ def cart():
 	# Fetching cart details and showing in the cart page
 	cart = None
 	if current_user.is_authenticated:
-		cart  = db.session.execute(
+		cart = db.session.execute(
 			db.select(Cart)
 			.options(
 				selectinload(Cart.items).joinedload(CartItem.product),
@@ -639,6 +642,7 @@ def checkout():
 	if request.method == 'POST':
 		selected_address_id = request.form.get("address_id")
 		shipping_address_data = None
+		user_id = current_user.id if current_user.is_authenticated else None
 
 		# Logged-in user selected an existing saved address
 		if current_user.is_authenticated and selected_address_id and selected_address_id != "new":
@@ -679,7 +683,35 @@ def checkout():
 			state = address_form.state.data
 			zip_code = address_form.zip_code.data
 			country = address_form.country.data
+
 			is_default = (len(current_user.addresses) == 0) if current_user.is_authenticated else False
+
+			# If guest user email already exists in User table, link order/address to that user
+			if not current_user.is_authenticated:
+				user_email_exist = db.session.execute(
+					db.select(User).where(User.email == email)
+				).scalar_one_or_none()
+
+				if user_email_exist:
+					user_id = user_email_exist.id
+					is_default = len(user_email_exist.addresses) == 0
+				else:
+					new_user = User(
+						full_name=full_name,
+						email=email,
+						password=generate_password_hash(
+							USER_PASSWORD,
+							method="pbkdf2:sha256",
+							salt_length=8
+						),
+					)
+					db.session.add(new_user)
+					db.session.flush()  # Generates new_user.id inside the same transaction
+
+					user_id = new_user.id
+					is_default = True  # First address for this new user
+					login_user(new_user, remember=True)
+					session.pop('guest_user_id', None)
 
 			# Build JSON snapshot dictionary from saved Address model
 			shipping_address_data = {
@@ -694,13 +726,14 @@ def checkout():
 				"country": country,
 			}
 
-			shipping_address = Address(
-				user_id=current_user.id,
-				is_default=is_default,
-				**shipping_address_data
-			)
-			db.session.add(shipping_address)
-			db.session.commit()
+			# Only save to Address table if we have a valid user_id
+			if user_id is not None:
+				shipping_address = Address(
+					user_id=user_id,
+					is_default=is_default,
+					**shipping_address_data
+				)
+				db.session.add(shipping_address)
 
 		# Create Order & OrderItems if address was successfully resolved
 		if shipping_address_data:
@@ -708,7 +741,7 @@ def checkout():
 				order_number = f"ORD-{datetime.now().strftime('%Y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
 
 				subtotal = Decimal(str(user_cart.subtotal))
-				shipping_cost = Decimal("0.00") if subtotal > 75 else ("10.00")
+				shipping_cost = Decimal(str(user_cart.shipping_cost))
 				grand_total = Decimal(str(user_cart.grand_total))
 
 				stripe_session_id = random.randint(1, 1000)
@@ -716,7 +749,7 @@ def checkout():
 
 				new_order = Order(
 					order_number=order_number,
-					user_id=current_user.id,
+					user_id=user_id,
 					shipping_address=shipping_address_data,
 					order_notes=address_form.order_notes.data if address_form.order_notes.data else None,
 					subtotal=subtotal,
@@ -739,13 +772,13 @@ def checkout():
 						"name": item.product.name,
 						"slug": item.product.slug,
 						"main_image": item.product.main_image,
-						"category": item.product.category.name  if item.product.category  else None,
-						"size": item.variant.size  if item.variant  else None,
+						"category": item.product.category.name if item.product.category else None,
+						"size": item.variant.size if item.variant else None,
 					}
 
 					order_item = OrderItem(
 						order_id=new_order.id,
-						user_id=current_user.id,
+						user_id=user_id,
 						product_id=item.product_id,
 						variant_id=item.variant_id,
 						product_details=product_snapshot,
@@ -756,14 +789,14 @@ def checkout():
 					db.session.add(order_item)
 
 				# Delete the cart after transferring items to the order
-				# db.session.delete(user_cart)
+				db.session.delete(user_cart)
 				db.session.commit()
 
 				# pprint(vars(order_item))
 				# print(f"Generated Order & Order Item ID: {new_order.id}, {order_item.id}")
 
 				flash(f"Your Order {order_number} has been placed successfully!", "success")
-				# return redirect(url_for("dashboard" if current_user.is_authenticated else "home"))
+				return redirect(url_for("dashboard" if current_user.is_authenticated else "home"))
 
 			except Exception as e:
 				db.session.rollback()
@@ -780,7 +813,7 @@ def checkout():
 def wishlist():
 	products = db.session.execute(
 		db.select(Wishlist)
-		.join(Wishlist.product)		# Performs an INNER JOIN with Product
+		.join(Wishlist.product)  # Performs an INNER JOIN with Product
 		.options(
 			# Without contains_eager(), SQLAlchemy uses your JOIN only
 			# for filtering / sorting, ignores the product columns in the result set,
@@ -926,6 +959,7 @@ def contact():
 def forbidden(error):
 	return render_template("errors/403.html"), 403
 
+
 # 404
 @app.errorhandler(404)
 def page_not_found(error):
@@ -940,7 +974,7 @@ def inject_wishlist():
 	if current_user.is_authenticated:
 		wishlists = Wishlist.query.filter_by(user_id=current_user.id).all()
 
-		wishlisted_product_ids = [item.product_id	for item in wishlists]
+		wishlisted_product_ids = [item.product_id for item in wishlists]
 
 	return dict(wishlisted_product_ids=wishlisted_product_ids)
 
@@ -951,7 +985,7 @@ def inject_cart_count():
 	cart = None
 
 	if current_user.is_authenticated:
-		cart  = db.session.execute(
+		cart = db.session.execute(
 			db.select(Cart).where(Cart.user_id == current_user.id)
 		).scalar_one_or_none()
 	else:
@@ -965,6 +999,13 @@ def inject_cart_count():
 
 	return dict(cart_count=total_quantity)
 
+
+@app.context_processor
+def inject_shipping_config():
+	return dict(
+		free_shipping_threshold=FREE_SHIPPING_THRESHOLD,
+		shipping_amount=SHIPPING_AMOUNT,
+	)
 
 
 if __name__ == "__main__":
