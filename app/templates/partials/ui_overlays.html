@@ -1,8 +1,9 @@
 <!-- Toast Container (Top Right) -->
 {% with messages = get_flashed_messages(with_categories=true) %}
 {% if messages %}
-<div id="toast-container    ">
+<div id="toast-container">
     {% for category, message in messages %}
+        {% print(message) %}
     <div class="custom-toast {{ category }}">
         <span>{{ message }}</span>
         <button type="button" class="toast-close" onclick="this.parentElement.remove()">&times;</button>

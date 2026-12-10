@@ -762,7 +762,7 @@ def checkout():
 				# pprint(vars(order_item))
 				# print(f"Generated Order & Order Item ID: {new_order.id}, {order_item.id}")
 
-				flash(f"Order {order_number} placed successfully!", "success")
+				flash(f"Your Order {order_number} has been placed successfully!", "success")
 				# return redirect(url_for("dashboard" if current_user.is_authenticated else "home"))
 
 			except Exception as e:

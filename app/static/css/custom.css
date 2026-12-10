@@ -8,7 +8,7 @@
     position: fixed;
     top: 20px;
     right: 20px;
-    z-index: 9999;
+    z-index: 999999;
     transition: opacity 0.5s ease;
 }
 
@@ -25,18 +25,12 @@
     font-size: 14px;
     background: #28a745;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-
-    /* Required for .show fade animation */
-    opacity: 0;
-    transform: translateY(-10px);
-    transition: opacity 0.4s ease, transform 0.4s ease;
 }
 
 .custom-toast.show {
     opacity: 1;
     transform: translateY(0);
 }
-
 
 .custom-toast.danger, .custom-toast.error {
     background: #dc3545; /* Red for errors */
