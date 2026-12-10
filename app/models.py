@@ -1,9 +1,10 @@
+import enum
 from datetime import datetime
 from decimal import Decimal
 
 from flask_login import UserMixin
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, Relationship
-from sqlalchemy import Integer, String, Column, DateTime, ForeignKey, Boolean, Text, Numeric
+from sqlalchemy import Integer, String, Column, DateTime, ForeignKey, Boolean, Text, Numeric, JSON, Enum as SQLEnum
 
 from app import db
 
@@ -25,6 +26,7 @@ class User(UserMixin, db.Model):
 
 	# Relationships
 	wishlist_items = relationship("Wishlist", back_populates="user")
+	addresses = relationship("Address", back_populates='user')
 
 
 # Category
@@ -44,7 +46,6 @@ class Category(db.Model):
 
 	# Relationships
 	products = relationship("Product", back_populates="category")
-
 
 
 # Product
@@ -80,7 +81,6 @@ class Product(db.Model):
 	product_reviews = relationship("ProductReview", back_populates="product", cascade="all, delete-orphan")
 
 
-
 # Product Image
 class ProductImage(db.Model):
 	__tablename__ = 'product_images'
@@ -88,11 +88,10 @@ class ProductImage(db.Model):
 	id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True, nullable=False)
 	product_id: Mapped[int] = mapped_column(Integer, ForeignKey("products.id"), nullable=False)
 	image: Mapped[str] = mapped_column(String(255), nullable=False)
-	sort_order: Mapped[int] = mapped_column(Integer,default=0, nullable=False)
+	sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
 	# Relationship
 	product = Relationship("Product", back_populates="images")
-
 
 
 # Product Variants
@@ -101,7 +100,7 @@ class ProductVariant(db.Model):
 
 	id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True, nullable=False)
 	product_id: Mapped[int] = mapped_column(Integer, ForeignKey("products.id"), nullable=False)
-	size: Mapped[str] = mapped_column(String(20), nullable=False)	# e.g., "S", "M", "L", "XL"
+	size: Mapped[str] = mapped_column(String(20), nullable=False)  # e.g., "S", "M", "L", "XL"
 
 	# Relationship
 	product = Relationship("Product", back_populates="variants")
@@ -115,7 +114,7 @@ class ProductReview(db.Model):
 	product_id: Mapped[int] = mapped_column(Integer, ForeignKey("products.id"), nullable=False)
 	user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=False)
 
-	rating: Mapped[int] = mapped_column(Integer, nullable=False)	# 1 to 5
+	rating: Mapped[int] = mapped_column(Integer, nullable=False)  # 1 to 5
 	comment: Mapped[str] = mapped_column(Text, nullable=False)
 	created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.now)
 
@@ -156,17 +155,16 @@ class Cart(db.Model):
 	# @property methods automatically calculate totals on the fly whenever you access them
 	@property
 	def subtotal(self):
-		return sum(item.total_price		for item in self.items)
+		return sum(item.total_price for item in self.items)
 
 	@property
 	def total_items(self):
-		return sum(item.quantity		for item in self.items)
+		return sum(item.quantity for item in self.items)
 
 	@property
 	def grand_total(self):
-		shipping = 0 if self.subtotal > 75 	else 10
+		shipping = 0 if self.subtotal > 75 else 10
 		return self.subtotal + shipping
-
 
 
 # Cart Items
@@ -189,3 +187,112 @@ class CartItem(db.Model):
 	@property
 	def total_price(self):
 		return self.product.price * self.quantity
+
+
+# Address
+class Address(db.Model):
+	__tablename__ = 'addresses'
+
+	id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True, nullable=False)
+	user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=False)
+
+	full_name: Mapped[str] = mapped_column(String(150), nullable=False)
+	email: Mapped[str] = mapped_column(String(250), nullable=False)
+	phone: Mapped[str] = mapped_column(String(30), nullable=True)
+	address_line1: Mapped[str] = mapped_column(String(255), nullable=False)
+	address_line2: Mapped[str] = mapped_column(String(255), nullable=True)
+	city: Mapped[str] = mapped_column(String(100), nullable=False)
+	state: Mapped[str] = mapped_column(String(100), nullable=False)
+	zip_code: Mapped[str] = mapped_column(String(20), nullable=False)
+	country: Mapped[str] = mapped_column(String(100), nullable=False)
+	is_default: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+	created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.now)
+
+	# Relationship
+	user = relationship("User", back_populates='addresses')
+
+
+# Order
+class OrderStatus(enum.Enum):
+	PENDING = "pending"
+	PROCESSING = "processing"
+	SHIPPED = "shipped"
+	DELIVERED = "delivered"
+	CANCELLED = "cancelled"
+
+
+class PaymentStatus(enum.Enum):
+	UNPAID = "unpaid"
+	PAID = "paid"
+	FAILED = "failed"
+	REFUNDED = "refunded"
+
+
+class Order(db.Model):
+	__tablename__ = 'orders'
+
+	id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True, nullable=False)
+	order_number: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)  # e.g., "ORD-20261210-0001"
+	user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=False)
+
+	# Snapshot of shipping address & contact details at time of order (JSON)
+	# Example: {"full_name": "...", "email": "...", "phone": "..."}
+	shipping_address: Mapped[dict] = mapped_column(JSON, nullable=True)
+	order_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+	# Financials (locked at time of checkout)
+	subtotal: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
+	shipping_cost: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=0, nullable=False)
+	grand_total: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
+
+	status: Mapped[OrderStatus] = mapped_column(
+		SQLEnum(OrderStatus, values_callable=lambda obj: [e.value for e in obj]),
+		default=OrderStatus.PENDING,
+		nullable=False
+	)
+	payment_status: Mapped[PaymentStatus] = mapped_column(
+		SQLEnum(PaymentStatus, values_callable=lambda obj: [e.value for e in obj]),
+		default=PaymentStatus.UNPAID,
+		nullable=False
+	)
+	# In Python Code => order.payment_status = PaymentStatus.PAID, 	in HTML => order.status.payment_status|title
+
+	stripe_session_id: Mapped[str | None] = mapped_column(String(255), unique=True, nullable=False)
+	stripe_payment_intent_id: Mapped[str | None] = mapped_column(String(255), unique=True, nullable=False)
+
+	created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.now)
+	updated_at: Mapped[datetime] = mapped_column(DateTime, nullable=True)
+	deleted_at: Mapped[datetime] = mapped_column(DateTime, nullable=True)
+
+	# Relationship
+	user = relationship("User")
+	order_items = relationship("OrderItem", back_populates="order", cascade="all, delete-orphan")
+
+
+class OrderItem(db.Model):
+	__tablename__ = 'order_items'
+
+	id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True, nullable=False)
+	order_id: Mapped[str] = mapped_column(Integer, ForeignKey("orders.id"), nullable=False)  # e.g., "ORD-20261210-0001"
+	user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=False)
+
+	# Nullable ForeignKeys so order history survives if admin deletes a product/variant later
+	product_id: Mapped[int] = mapped_column(Integer, ForeignKey("products.id"), nullable=False)
+	variant_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("product_variants.id"), nullable=True)
+
+	# Snapshot of product & variant details at purchase time (JSON)
+	# e.g. {"name": "Linen Overshirt", "slug": "linen-overshirt", "size": "M", "image": "...", "category": "Clothing"}
+	product_details: Mapped[dict] = mapped_column(JSON, nullable=False)
+
+	# Financials (locked at time of checkout)
+	unit_price: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
+	quantity: Mapped[int] = mapped_column(Integer, nullable=False)
+	subtotal: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
+
+	created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.now)
+
+	# Relationship
+	user = relationship("User")
+	order = relationship("Order", back_populates="order_items")
+	product = relationship("Product")
+	variant = relationship("ProductVariant")

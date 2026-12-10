@@ -1,7 +1,10 @@
 import os
+import random
 import uuid
+from datetime import datetime
+from decimal import Decimal
 from pprint import pprint
-from urllib.parse import quote_plus
+from urllib.parse import quote_plus, urlparse
 
 import math
 
@@ -9,7 +12,7 @@ from dotenv import load_dotenv
 from flask import Flask, render_template, redirect, request, url_for, abort, flash, jsonify,session
 from flask_bootstrap import Bootstrap5
 
-from app.forms import RegistrationForm, LoginForm
+from app.forms import RegistrationForm, LoginForm, AddressForm
 from flask_login import LoginManager, login_user, logout_user, current_user, login_required
 from sqlalchemy import func, exists
 from sqlalchemy.orm import joinedload, selectinload, contains_eager
@@ -59,7 +62,7 @@ app.config['SQLALCHEMY_DATABASE_URI'] = (
 db.init_app(app)
 
 # Import models AFTER db.init_app(app) so db.create_all() sees them
-from app.models import User, Category, Product, ProductReview, Wishlist, Cart, CartItem
+from app.models import User, Category, Product, ProductReview, Wishlist, Cart, CartItem, Address, Order, OrderItem
 
 with app.app_context():
 	db.create_all()
@@ -213,6 +216,10 @@ def product(product_slug):
 	).scalar_one_or_none()
 	# pprint(vars(product_details))
 
+	# FIXED: Check if product exists BEFORE accessing product_details.category_id
+	if not product_details:
+		abort(404)
+
 	related_products = db.session.execute(
 		db.select(Product)
 		.options(
@@ -230,9 +237,6 @@ def product(product_slug):
 		.limit(4)
 	).scalars().all()
 	# pprint(vars(related_products))
-
-	if not product_details:
-		abort(404)
 
 	return render_template("shop/product.html", product=product_details, related_products=related_products)
 
@@ -574,6 +578,7 @@ def cart():
 		}), 200
 
 	# Fetching cart details and showing in the cart page
+	cart = None
 	if current_user.is_authenticated:
 		cart  = db.session.execute(
 			db.select(Cart)
@@ -585,22 +590,188 @@ def cart():
 		).scalar_one_or_none()
 	else:
 		guest_id = session.get('guest_user_id')
-		cart = db.session.execute(
-			db.select(Cart)
-			.options(
-				selectinload(Cart.items).joinedload(CartItem.product),
-				selectinload(Cart.items).joinedload(CartItem.variant),
-			)
-			.where(Cart.session_id == guest_id)
-		).scalar_one_or_none()
+		if guest_id:
+			cart = db.session.execute(
+				db.select(Cart)
+				.options(
+					selectinload(Cart.items).joinedload(CartItem.product),
+					selectinload(Cart.items).joinedload(CartItem.variant),
+				)
+				.where(Cart.session_id == guest_id)
+			).scalar_one_or_none()
 
 	return render_template("shop/cart.html", cart=cart)
 
 
 # Checkout page
-@app.route("/checkout")
+@app.route("/checkout", methods=['GET', 'POST'])
 def checkout():
-	return render_template("shop/checkout.html")
+	# Fetch active cart for logged-in user or guest
+	user_cart = None
+	if current_user.is_authenticated:
+		user_cart = db.session.execute(
+			db.select(Cart)
+			.options(
+				selectinload(Cart.items).joinedload(CartItem.product),
+				selectinload(Cart.items).joinedload(CartItem.variant),
+			)
+			.where(Cart.user_id == current_user.id)
+		).scalar_one_or_none()
+	else:
+		guest_id = session.get('guest_user_id')
+		if guest_id:
+			user_cart = db.session.execute(
+				db.select(Cart)
+				.options(
+					selectinload(Cart.items).joinedload(CartItem.product),
+					selectinload(Cart.items).joinedload(CartItem.variant),
+				)
+				.where(Cart.session_id == guest_id)
+			).scalar_one_or_none()
+
+	# Prevent accessing checkout with an empty cart
+	if not user_cart or not user_cart.items:
+		flash("Your cart is empty. Add items before checking out.!", "danger")
+		return redirect(url_for("cart"))
+
+	address_form = AddressForm()
+
+	if request.method == 'POST':
+		selected_address_id = request.form.get("address_id")
+		shipping_address_data = None
+
+		# Logged-in user selected an existing saved address
+		if current_user.is_authenticated and selected_address_id and selected_address_id != "new":
+			shipping_address = db.session.execute(
+				db.select(Address).where(
+					Address.id == int(selected_address_id),
+					Address.user_id == current_user.id
+				)
+			).scalar_one_or_none()
+
+			if not shipping_address:
+				flash("Selected address not found.", "danger")
+				return redirect(url_for("checkout"))
+
+			# Build JSON snapshot dictionary from saved Address model
+			shipping_address_data = {
+				"full_name": shipping_address.full_name,
+				"email": shipping_address.email,
+				"phone": shipping_address.phone,
+				"address_line1": shipping_address.address_line1,
+				"address_line2": shipping_address.address_line2,
+				"city": shipping_address.city,
+				"state": shipping_address.state,
+				"zip_code": shipping_address.zip_code,
+				"country": shipping_address.country,
+			}
+
+		# Guest user OR logged-in user chose "Use a new address"
+		elif address_form.validate_on_submit():
+			first_name = address_form.first_name.data.strip()
+			last_name = address_form.last_name.data.strip()
+			full_name = f"{first_name} {last_name}".strip()
+			email = address_form.email.data
+			phone = address_form.phone.data
+			address_line1 = address_form.address_line1.data
+			address_line2 = address_form.address_line2.data
+			city = address_form.city.data
+			state = address_form.state.data
+			zip_code = address_form.zip_code.data
+			country = address_form.country.data
+			is_default = (len(current_user.addresses) == 0) if current_user.is_authenticated else False
+
+			# Build JSON snapshot dictionary from saved Address model
+			shipping_address_data = {
+				"full_name": full_name,
+				"email": email,
+				"phone": phone,
+				"address_line1": address_line1,
+				"address_line2": address_line2,
+				"city": city,
+				"state": state,
+				"zip_code": zip_code,
+				"country": country,
+			}
+
+			shipping_address = Address(
+				user_id=current_user.id,
+				is_default=is_default,
+				**shipping_address_data
+			)
+			db.session.add(shipping_address)
+			db.session.commit()
+
+		# Create Order & OrderItems if address was successfully resolved
+		if shipping_address_data:
+			try:
+				order_number = f"ORD-{datetime.now().strftime('%Y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
+
+				subtotal = Decimal(str(user_cart.subtotal))
+				shipping_cost = Decimal("0.00") if subtotal > 75 else ("10.00")
+				grand_total = Decimal(str(user_cart.grand_total))
+
+				stripe_session_id = random.randint(1, 1000)
+				stripe_payment_intent_id = random.randint(1, 1000)
+
+				new_order = Order(
+					order_number=order_number,
+					user_id=current_user.id,
+					shipping_address=shipping_address_data,
+					order_notes=address_form.order_notes.data if address_form.order_notes.data else None,
+					subtotal=subtotal,
+					shipping_cost=shipping_cost,
+					grand_total=grand_total,
+					stripe_session_id=stripe_session_id,
+					stripe_payment_intent_id=stripe_payment_intent_id
+				)
+
+				db.session.add(new_order)
+				db.session.flush()  # Generates new_order.id before adding items
+				# 	Before flush(): When you run db.session.add(new_order), new_order only lives in Python's memory.
+				# 	Its id is still None because MySQL hasn't created the row yet.
+
+				# print("Generated Order ID:", new_order.id)
+
+				# Save each CartItem as an OrderItem with product JSON snapshot
+				for item in user_cart.items:
+					product_snapshot = {
+						"name": item.product.name,
+						"slug": item.product.slug,
+						"main_image": item.product.main_image,
+						"category": item.product.category.name  if item.product.category  else None,
+						"size": item.variant.size  if item.variant  else None,
+					}
+
+					order_item = OrderItem(
+						order_id=new_order.id,
+						user_id=current_user.id,
+						product_id=item.product_id,
+						variant_id=item.variant_id,
+						product_details=product_snapshot,
+						unit_price=item.product.price,
+						quantity=item.quantity,
+						subtotal=item.total_price
+					)
+					db.session.add(order_item)
+
+				# Delete the cart after transferring items to the order
+				# db.session.delete(user_cart)
+				db.session.commit()
+
+				# pprint(vars(order_item))
+				# print(f"Generated Order & Order Item ID: {new_order.id}, {order_item.id}")
+
+				flash(f"Order {order_number} placed successfully!", "success")
+				# return redirect(url_for("dashboard" if current_user.is_authenticated else "home"))
+
+			except Exception as e:
+				db.session.rollback()
+				print("CHECKOUT ERROR:", e)
+				flash(f"Failed to place order: {str(e)}", "danger")
+				return redirect(url_for("checkout"))
+
+	return render_template("shop/checkout.html", form=address_form, cart=user_cart)
 
 
 # Wishlist page
@@ -704,7 +875,12 @@ def login():
 			merge_guest_cart(user.id)
 
 			# flash("Successfully logged in", "Success")
-			return redirect(url_for('dashboard'))
+			# Read ?next=... from URL and ensure it is a safe relative path
+			next_page = request.args.get('next')
+			if not next_page or urlparse(next_page).netloc != '' or not next_page.startswith('/'):
+				next_page = url_for('dashboard')
+
+			return redirect(next_page)
 
 	return render_template("auth/login.html", form=login_form)
 
@@ -720,6 +896,7 @@ def dashboard():
 @app.route('/logout')
 def logout():
 	logout_user()
+	session.pop('guest_user_id', None)  # Clear any leftover guest session ID
 	return redirect(url_for('home'))
 
 
@@ -779,9 +956,10 @@ def inject_cart_count():
 		).scalar_one_or_none()
 	else:
 		guest_id = session.get('guest_user_id')
-		cart = db.session.execute(
-			db.select(Cart).where(Cart.session_id == guest_id)
-		).scalar_one_or_none()
+		if guest_id:  # Only query if guest_id is not None
+			cart = db.session.execute(
+				db.select(Cart).where(Cart.session_id == guest_id)
+			).scalar_one_or_none()
 
 	total_quantity = sum(item.quantity for item in cart.items) if cart else 0
 

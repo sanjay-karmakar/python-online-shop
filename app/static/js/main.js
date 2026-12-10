@@ -1,3 +1,4 @@
+// Add to cart
 document.addEventListener('click', async e => {
     const b = e.target.closest('.add-cart');
     if (!b) return;
@@ -53,7 +54,6 @@ document.addEventListener('click', async e => {
         } else {
             showToast('Something went wrong. Please check your connection and try again.', 'error');
         }
-
     } catch (e) {
         showToast(`Network error: ${e}`, 'error');
     } finally {
@@ -70,7 +70,7 @@ document.addEventListener('click', async e => {
 async function updateCart(event, cartItemId, action = 'default') {
     if (event) event.preventDefault();
     // Your existing async cart logic goes here...
-    console.log(`Updating item ${cartItemId} with action: ${action}`);
+    // console.log(`Updating item ${cartItemId} with action: ${action}`);
 
     const loader = document.querySelector('#loader-overlay')
 
@@ -214,6 +214,16 @@ async function toggleWishlist(btn, productId) {
 }
 
 
+// Address section in checkout
+document.querySelectorAll('input[name="address_id"]').forEach(radio => {
+    radio.addEventListener('change', () => {
+        const newAddrBox = document.getElementById('new-address');
+        newAddrBox.classList.toggle('d-none', radio.value !== 'new');
+    });
+});
+
+
+// Toast message
 function showToast(message, type = 'info', duration = 2000) {
     let container = document.getElementById('toast-container');
 

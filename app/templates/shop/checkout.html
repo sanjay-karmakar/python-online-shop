@@ -1,82 +1,180 @@
 {% extends "base.html" %}
 {% block title %}Checkout | Northfield Store{% endblock %}
+{% from 'bootstrap5/form.html' import render_field %}
 
 {% block content %}
 <main>
     <section class="bg-light py-4 border-bottom">
         <div class="container"><h1 class="h3 mb-0">Checkout</h1></div>
     </section>
+
     <div class="container py-4">
-        <form class="row g-4 needs-validation" action="order-confirmation.html" novalidate>
-            <div class="col-lg-7"><h2 class="h5">Contact</h2>
-                <div class="row g-3 mb-4">
-                    <div class="col-12">
-                        <label class="form-label" for="em">Email</label>
-                        <input type="email" class="form-control" id="em" required>
-                    </div>
+
+        {# ---------- Account box: login / register for guests ---------- #}
+        {% if current_user.is_authenticated %}
+        <div class="alert alert-light border d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4"
+             role="status">
+            <span>Signed in as <strong>{{ current_user.full_name }}</strong> ({{ current_user.email }})</span>
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('logout') }}">Not you? Log out</a>
+        </div>
+        {% else %}
+        <div class="border rounded bg-light p-3 p-md-4 mb-4">
+            <div class="row g-3 align-items-center">
+                <div class="col-md-7">
+                    <h2 class="h5 mb-1">Have an account?</h2>
+                    <p class="mb-0 text-muted">Log in to use your saved addresses and track your orders. New here?
+                        Register in a minute, or simply continue as a guest below.</p>
                 </div>
-                <h2 class="h5">Shipping address</h2>
-                <div class="row g-3 mb-4">
-                    <div class="col-md-6">
-                        <label class="form-label" for="fn">First name</label>
-                        <input type="text" class="form-control" id="fn" required>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label" for="ln">Last name</label>
-                        <input type="text" class="form-control" id="ln" required>
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label" for="ad">Address</label>
-                        <input type="text" class="form-control" id="ad" required>
+                <div class="col-md-5 d-flex flex-wrap gap-2 justify-content-md-end">
+                    <a class="btn btn-brand" href="{{ url_for('login', next=request.path) }}">Log in</a>
+                    <a class="btn btn-outline-dark" href="{{ url_for('registration', next=request.path) }}">Register</a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <form class="row g-4 needs-validation" method="post" action="{{ url_for('checkout') }}" novalidate>
+            {{ form.hidden_tag() }}
+
+            <div class="col-lg-7">
+
+                {# ---------- Contact ---------- #}
+                <h2 class="h5"><strong>Contact</strong></h2>
+                <div class="row g-3 mb-5">
+                    <div class="col-md-7">
+                        {{ render_field(form.email, value=current_user.email if current_user.is_authenticated else '')
+                        }}
                     </div>
                     <div class="col-md-5">
-                        <label class="form-label" for="ci">City</label>
-                        <input type="text" class="form-control" id="ci" required>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label" for="st">State</label>
-                        <input type="text" class="form-control" id="st" required>
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label" for="zp">ZIP</label>
-                        <input type="text" class="form-control" id="zp" required>
+                        {{ render_field(form.phone) }}
                     </div>
                 </div>
 
-                <h2 class="h5">Payment</h2>
-                <div class="form-check">
-                    <input class="form-check-input" type="radio" name="pay" id="p1" checked>
-                    <label class="form-check-label" for="p1">Credit card</label>
+                {# ---------- Shipping address ---------- #}
+                <h2 class="h5 mt-2"><strong>Shipping Address</strong></h2>
+
+                {% if current_user.addresses %}
+                <div class="mb-3" id="saved-addresses">
+                    {% for address in current_user.addresses %}
+                    <div class="form-check border rounded p-3 ps-5 mb-2">
+                        <input class="form-check-input" type="radio" name="address_id" id="addr{{ address.id }}"
+                               value="{{ address.id }}" {% if loop.first %}checked{% endif %}>
+
+                        <label class="form-check-label w-100" for="addr{{ address.id }}">
+                            <strong>{{ address.full_name }}</strong>
+                            {% if address.is_default %}
+                            <span class="badge text-bg-secondary ms-2">Default</span>
+                            {% endif %}<br>
+                            {{ address.address_line1 }}{% if address.address_line2 %}, {{ address.address_line2 }}{% endif %}<br>
+                            {{ address.city }}, {{ address.state }}, {{ address.zip_code }}, {{ address.country }}
+                            {% if address.phone %}
+                            <br><span class="text-muted">{{ address.phone }}</span>
+                            {% endif %}
+                        </label>
+                    </div>
+                    {% endfor %}
+                    <div class="form-check border rounded p-3 ps-5">
+                        <input class="form-check-input" type="radio" name="address_id" id="addr-new" value="new">
+                        <label class="form-check-label w-100" for="addr-new"><strong>Use a new address</strong></label>
+                    </div>
                 </div>
-                <div class="form-check mb-3">
-                    <input class="form-check-input" type="radio" name="pay" id="p2">
-                    <label class="form-check-label" for="p2">Cash on delivery</label>
-                </div>
-                <div class="row g-3">
+                {% else %}
+                <input type="hidden" name="address_id" value="new">
+                {% endif %}
+
+                <div id="new-address" class="row g-3 mb-4 {% if current_user.addresses %}d-none{% endif %}">
+                    <div class="col-md-6">
+                        {{ render_field(form.first_name, value=current_user.full_name.split(' ')[0] if
+                        current_user.is_authenticated else '') }}
+                    </div>
+                    <div class="col-md-6">
+                        {{ render_field(form.last_name, value=current_user.full_name.split(' ')[1] if
+                        current_user.is_authenticated else '') }}
+                    </div>
                     <div class="col-12">
-                        <label class="form-label" for="cn">Card number</label>
-                        <input type="text" class="form-control" id="cn" required>
+                        {{ render_field(form.address_line1, placeholder="House number and street") }}
                     </div>
-                    <div class="col-md-6">
-                        <label class="form-label" for="ex">Expiry</label>
-                        <input type="text" class="form-control" id="ex" required>
+                    <div class="col-12">
+                        {{ render_field(form.address_line2, placeholder="") }}
                     </div>
-                    <div class="col-md-6">
-                        <label class="form-label" for="cv">CVV</label>
-                        <input type="text" class="form-control" id="cv" required></div>
+                    <div class="col-md-5">
+                        {{ render_field(form.city) }}
+                    </div>
+                    <div class="col-md-4">
+                        {{ render_field(form.state) }}
+                    </div>
+                    <div class="col-md-3">
+                        {{ render_field(form.zip_code) }}
+                    </div>
+                    <div class="col-12">
+                        {{ render_field(form.country) }}
+                    </div>
                 </div>
+
+                {# ---------- Order notes ---------- #}
+                <div class="mb-4">
+                    {{ render_field(form.order_notes) }}
+                </div>
+
+                {# ---------- Payment ---------- #}
+                <!--                <h2 class="h5">Payment</h2>-->
+                <!--                <div class="form-check">-->
+                <!--                    <input class="form-check-input" type="radio" name="payment_method" id="p1" value="card" checked>-->
+                <!--                    <label class="form-check-label" for="p1">Credit card</label>-->
+                <!--                </div>-->
+                <!--                <div class="form-check mb-3">-->
+                <!--                    <input class="form-check-input" type="radio" name="payment_method" id="p2" value="cod">-->
+                <!--                    <label class="form-check-label" for="p2">Cash on delivery</label>-->
+                <!--                </div>-->
+                <!--                <div class="row g-3" id="card-fields">-->
+                <!--                    <div class="col-12">-->
+                <!--                        <label class="form-label" for="cn">Card number</label>-->
+                <!--                        <input type="text" class="form-control" id="cn" autocomplete="cc-number" inputmode="numeric" placeholder="1234 5678 9012 3456" required>-->
+                <!--                        <div class="invalid-feedback">Please enter your card number.</div>-->
+                <!--                    </div>-->
+                <!--                    <div class="col-md-6">-->
+                <!--                        <label class="form-label" for="ex">Expiry</label>-->
+                <!--                        <input type="text" class="form-control" id="ex" autocomplete="cc-exp" placeholder="MM/YY" required>-->
+                <!--                        <div class="invalid-feedback">Required.</div>-->
+                <!--                    </div>-->
+                <!--                    <div class="col-md-6">-->
+                <!--                        <label class="form-label" for="cv">CVV</label>-->
+                <!--                        <input type="text" class="form-control" id="cv" autocomplete="cc-csc" inputmode="numeric" required>-->
+                <!--                        <div class="invalid-feedback">Required.</div>-->
+                <!--                    </div>-->
+                <!--                </div>-->
             </div>
+
+            {# ---------- Order summary ---------- #}
             <div class="col-lg-5">
-                <div class="border rounded p-4"><h2 class="h5">Your order</h2>
-                    <ul id="co-items" class="list-unstyled"></ul>
+                <div class="border rounded p-4">
+                    <h2 class="h5"><strong>Your Order</strong></h2>
+                    {% if cart and cart.items: %}
+                    <ul id="co-items" class="list-unstyled">
+                        {% for item in cart.items: %}
+                        <li class="d-flex justify-content-between">
+                            <span>{{ item.product.name }} × {{ item.quantity }}</span><span>${{ item.total_price }}</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    <hr>
+                    <div class="d-flex justify-content-between">
+                        <span>Subtotal ({{ cart.total_items }} items)</span><span id="sub-total">${{ "%.2f"|format(cart.subtotal) }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span>Shipping</span><span id="shipping">${{ "%.2f"|format(0) if cart.subtotal > 75 else "%.2f"|format(10) }}</span>
+                    </div>
                     <hr>
                     <div class="d-flex justify-content-between fw-bold">
-                        <span>Total</span><span id="total">$0.00</span>
+                        <span>Total</span><span id="total">${{ "%.2f"|format(cart.grand_total) }}</span>
                     </div>
-                    <button class="btn btn-brand w-100 mt-3">Place order</button>
+                    {{ render_field(form.submit) }}
+
+                    {% endif %}
                 </div>
             </div>
         </form>
     </div>
 </main>
+
 {% endblock %}
