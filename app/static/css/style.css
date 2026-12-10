@@ -236,6 +236,62 @@ footer a:hover {
     animation: spin 0.8s linear infinite;
 }
 
+/* Account / Inner Page Header (matches your Winter Sale banner tint) */
+.account-hero {
+    background-color: #d9eef0;
+    border-bottom: 1px solid #c3e2e5;
+}
+
+/* Account Sidebar Navigation */
+.account-sidebar .list-group-item {
+    color: var(--ink);
+    border-color: #e2e8f0;
+    font-weight: 500;
+    padding: 0.75rem 1rem;
+    transition: all 0.2s ease;
+}
+
+.account-sidebar .list-group-item:hover {
+    background-color: #f8fafc;
+    color: var(--brand);
+}
+
+.account-sidebar .list-group-item.active {
+    background-color: var(--brand);
+    border-color: var(--brand);
+    color: #ffffff;
+    font-weight: 600;
+}
+
+/* Secondary Dark Ink Button (matches your "Shop the sale" & Cart button) */
+.btn-ink {
+    background-color: var(--ink);
+    color: #ffffff;
+    border: 0;
+}
+
+.btn-ink:hover, .btn-ink:focus {
+    background-color: #2d3748;
+    color: #ffffff;
+}
+
+/* Brand Badges */
+.badge-brand {
+    background-color: var(--brand);
+    color: #ffffff;
+}
+
+.badge-brand-soft {
+    background-color: #d9eef0;
+    color: var(--brand-dark);
+    font-weight: 600;
+}
+
+.badge-ink {
+    background-color: var(--ink);
+    color: #ffffff;
+}
+
 @keyframes spin {
     to {
         transform: rotate(360deg);

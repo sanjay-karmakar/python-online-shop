@@ -1,13 +1,85 @@
 {% extends "base.html" %}
-{% block title %}Registration | Northfield Store{% endblock %}
-{% from "bootstrap5/form.html" import render_field %}
+{% block title %}My Orders | Northfield Store{% endblock %}
 
 {% block content %}
 <main>
-    <div class="container py-5">
-        <div class="row justify-content-center">
-            <div class="col-md-6 col-lg-4"><h1 class="h3 mb-4">Dashboard</h1>
+    <section class="bg-light py-4 border-bottom">
+        <div class="container d-flex justify-content-between align-items-center">
+            <div>
+                <h1 class="h3 mb-1">My Orders</h1>
+                <p class="text-muted small mb-0">Welcome back, {{ current_user.full_name }}</p>
+            </div>
+            <a href="{{ url_for('logout') }}" class="btn btn-outline-danger btn-sm">
+                <i class="bi bi-box-arrow-right me-1"></i> Logout
+            </a>
+        </div>
+    </section>
 
+    <div class="container py-5">
+        <div class="row g-4">
+            {% include "partials/_account_sidebar.html" %}
+
+            <div class="col-lg-9">
+                {% if orders %}
+                    {% for order in orders %}
+                    <div class="card border shadow-sm mb-3">
+                        <div class="card-header bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <div>
+                                <span class="fw-bold">{{ order.order_number }}</span>
+                                <span class="text-muted small ms-2">{{ order.created_at.strftime('%b %d, %Y') }}</span>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="badge bg-{{ 'success' if order.status.value == 'delivered' else 'warning text-dark' }}">
+                                    {{ order.status.value|title }}
+                                </span>
+                                <span class="badge bg-{{ 'success' if order.payment_status.value == 'paid' else 'secondary' }}">
+                                    {{ order.payment_status.value|title }}
+                                </span>
+                                <strong class="ms-2">${{ "%.2f"|format(order.grand_total) }}</strong>
+                            </div>
+                        </div>
+
+                        <div class="card-body">
+                            {% for item in order.items %}
+                            <div class="d-flex align-items-center justify-content-between {% if not loop.last %}border-bottom pb-2 mb-2{% endif %}">
+                                <div class="d-flex align-items-center gap-3">
+                                    {% if item.product_details.main_image %}
+                                    <img src="{{ item.product_details.main_image }}"
+                                         alt="{{ item.product_details.name }}"
+                                         class="rounded object-fit-cover"
+                                         style="width: 52px; height: 52px;">
+                                    {% endif %}
+                                    <div>
+                                        <div class="fw-semibold small">{{ item.product_details.name }}</div>
+                                        <div class="text-muted" style="font-size: 0.8rem;">
+                                            Qty: {{ item.quantity }}
+                                            {% if item.product_details.size %}
+                                                · Size: {{ item.product_details.size }}
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                                <span class="small fw-semibold">${{ "%.2f"|format(item.total_price) }}</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="card-footer bg-white d-flex justify-content-between align-items-center small text-muted">
+                            <span>Ship to: {{ order.shipping_address.full_name }}, {{ order.shipping_address.city }}</span>
+                            <span>Shipping: ${{ "%.2f"|format(order.shipping_cost) }}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="card border-0 bg-light text-center py-5">
+                        <div class="card-body">
+                            <i class="bi bi-bag display-5 text-muted"></i>
+                            <p class="text-muted mt-3 mb-3">You haven't placed any orders yet.</p>
+                            <a href="{{ url_for('shop') }}" class="btn btn-dark btn-sm">Start Shopping</a>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
         </div>
     </div>
 </main>

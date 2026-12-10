@@ -150,13 +150,13 @@ async function updateCart(event, cartItemId, action = 'default') {
             return;
         }
 
-        // 1. Update header cart badge
+        // Update header cart badge
         const cartBadge = document.querySelector('#cart-count');
         if (cartBadge && result.total_items !== undefined) {
             cartBadge.textContent = result.total_items;
         }
 
-        // 2. Remove the deleted table row
+        // Remove the deleted table row
         if (result.removed) {
             const row = document.querySelector(`#row-${cartItemId}`);
             row?.remove();
@@ -167,7 +167,7 @@ async function updateCart(event, cartItemId, action = 'default') {
             }
         }
 
-        // 3. If the entire cart was deleted, swap the container with the empty message
+        // If the entire cart was deleted, swap the container with the empty message
         if (result.cart_deleted) {
             document.querySelector('#cart-wrapper').innerHTML = `
                     <p id="cart-empty" class="text-center py-5">
@@ -176,7 +176,7 @@ async function updateCart(event, cartItemId, action = 'default') {
                     </p>`
             showToast(result.message || 'Cart is now empty', result.status || 'success');
         } else {
-            // 4. Update Order Summary & Header Badge
+            // Update Order Summary & Header Badge
             document.querySelector('#subtotal-item').textContent = `Subtotal (${result.total_items} items)`
             document.querySelector('#subtotal').innerHTML = `$${result.cart_subtotal}`
             document.querySelector('#ship').innerHTML = `$${result.shipping}`
@@ -184,7 +184,7 @@ async function updateCart(event, cartItemId, action = 'default') {
             document.querySelector('#cart-count').textContent = result.total_items
         }
 
-        // 5. Show success toast
+        // Show success toast
         showToast(result.message || 'Cart updated', result.status || 'success');
 
     } catch (e) {
@@ -212,6 +212,70 @@ async function toggleWishlist(btn, productId) {
     const data = await response.json()
     btn.querySelector('i').className = data.added ? 'bi bi-heart-fill text-danger' : 'bi bi-heart';
 }
+
+
+// Default address
+document.querySelectorAll('input[name="default_address"]').forEach(radio => {
+    radio.addEventListener('change', async(e) => {
+        const selectedAddressId = radio.value; // or e.target.value
+        console.log('Selected Address ID:', selectedAddressId);
+
+        const loader = document.querySelector('#loader-overlay')
+
+        try {
+            const loaderText = document.querySelector('#loader-text');
+            loaderText.textContent = 'Updating...';
+            if (loader) loader.style.display = 'flex';
+
+            const response = await fetch(`/set-default-address`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    selectedAddressId: selectedAddressId
+                })
+            })
+
+            const result = await response.json()
+
+            if (!response.ok) {
+                showToast(result.message || 'Failed to update default address.', 'error');
+                return;
+            }
+
+            // Reset all address cards to bg-white and remove any existing "Default" badges
+            document.querySelectorAll('input[name="default_address"]').forEach(r => {
+                const card = r.closest('.border.rounded');
+                if (card) {
+                    card.classList.remove('bg-light');
+                    card.classList.add('bg-white');
+                }
+                const existingBadge = card?.querySelector('.badge.bg-secondary');
+                existingBadge?.remove();
+            });
+
+            // Highlight the newly selected card and insert the "Default" badge next to full_name
+            const selectedCard = radio.closest('.border.rounded');
+            if (selectedCard) {
+                selectedCard.classList.remove('bg-white');
+                selectedCard.classList.add('bg-light');
+
+                const nameRow = selectedCard.querySelector('.d-flex.align-items-center');
+                if (nameRow) {
+                    nameRow.insertAdjacentHTML('beforeend', '<span class="badge bg-secondary">Default</span>');
+                }
+            }
+
+            // Show success toast
+            showToast(result.message || 'Default address updated.', result.status || 'success');
+        } catch (e) {
+            showToast(`Network error: ${e}`, 'error');
+        } finally {
+            if (loader) loader.style.display = 'none';  // Disable loader when done
+        }
+    });
+});
 
 
 // Address section in checkout

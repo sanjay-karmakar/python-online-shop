@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Wishlist | Northfield Store{% endblock %}
+
+{% block content %}
+<main>
+    <section class="bg-light py-4 border-bottom">
+        <div class="container">
+            <h1 class="h3 mb-0">Saved Addresses</h1>
+        </div>
+    </section>
+
+    <div class="container py-5">
+        <div class="row g-4">
+            <!-- Left Sidebar -->
+            {% include "partials/_account_sidebar.html" %}
+
+            <!-- Right Panel -->
+            <div class="col-lg-9">
+                {% if products: %}
+                <div class="row g-4">
+                    {% for item in products: %}
+                    <div class="col-6 col-md-4">
+                        <div class="card product h-100 border-0">
+                            <a href="{{ url_for('product', product_slug=item.product.slug) }}"
+                               class="ratio ratio-1x1 overflow-hidden rounded">
+                                <img src="{{ item.product.main_image }}" class="object-fit-cover"
+                                     alt="{{ item.product.name }}">
+                            </a>
+                            <div class="pt-3">
+                                <small class="text-muted">{{ item.product.category.name }}</small>
+                                <h3 class="h6 mb-1">
+                                    <a href="{{ url_for('product', product_slug=item.product.slug) }}"
+                                       class="text-reset text-decoration-none">
+                                        {{ item.product.name }}
+                                    </a>
+                                </h3>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <strong>${{ item.product.price }}</strong>
+                                    {% if item.product.compare_at_price and item.product.compare_at_price >
+                                    item.product.price
+                                    %}
+                                    <span class="text-muted text-decoration-line-through fs-6 ms-1">
+                                ${{ item.product.compare_at_price }}
+                            </span>
+                                    {% endif %}
+                                    <div>
+                                        <a href="javascript: void(0);"
+                                           class="btn btn-sm btn-outline-secondary"
+                                           aria-label="Add to wishlist"
+                                           onclick="toggleWishlist(this, {{item.product_id}})">
+                                            {% if item.product_id in wishlisted_product_ids: %}
+                                            <i class="bi bi-heart-fill text-danger"></i>
+                                            {% else: %}
+                                            <i class="bi bi-heart"></i>
+                                            {% endif %}
+                                        </a>
+                                        <button class="btn btn-sm btn-brand add-cart"><i class="bi bi-bag-plus"></i> Add
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else: %}
+                <div class="card border-0 bg-light text-center py-5">
+                    <div class="card-body">
+                        <i class="bi bi-heart display-5 text-muted"></i>
+                        <p class="text-muted mt-3 mb-3">Your wishlist is currently empty.</p>
+                        <a href="{{ url_for('shop') }}" class="btn btn-brand btn-sm">Explore Products</a>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</main>
+{% endblock %}

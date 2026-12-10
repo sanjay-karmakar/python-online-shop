@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Saved Addresses | Northfield Store{% endblock %}
+{% from "bootstrap5/form.html" import render_field %}
+
+{% block content %}
+<main>
+    <section class="bg-light py-4 border-bottom">
+        <div class="container">
+            <h1 class="h3 mb-0">Saved Addresses</h1>
+        </div>
+    </section>
+
+    <div class="container py-5">
+        <div class="row g-4">
+            <!-- Left Sidebar -->
+            {% include "partials/_account_sidebar.html" %}
+
+            <!-- Right Panel -->
+            <div class="col-lg-9">
+
+                <!-- 1. Saved Addresses List (Radio selection sets Default) -->
+                <div class="mb-4">
+                    {% if addresses %}
+                    <div class="vstack gap-2 pe-1" style="max-height: 260px; overflow-y: auto;">
+                        {% for addr in addresses %}
+                        <div class="border rounded p-3 d-flex justify-content-between align-items-start gap-3 {{ 'bg-light' if addr.is_default else 'bg-white' }}">
+                            <!-- Radio Form to Set Default -->
+                            <div class="form-check mb-0">
+                                <input class="form-check-input address-card"
+                                       type="radio"
+                                       name="default_address"
+                                       id="addr-{{ addr.id }}"
+                                       value="{{ addr.id }}"
+                                       {% if addr.is_default %}checked{% endif %}>
+                                <label class="form-check-label w-100" for="addr-{{ addr.id }}" style="cursor: pointer;">
+                                    <div class="d-flex align-items-center gap-2 mb-1">
+                                        <strong>{{ addr.full_name }}</strong>
+                                        {% if addr.is_default %}
+                                        <span class="badge bg-secondary">Default</span>
+                                        {% endif %}
+                                    </div>
+                                    <div class="small text-muted">
+                                        {{ addr.address_line1 }}{% if addr.address_line2 %}, {{ addr.address_line2 }}{%
+                                        endif %}<br>
+                                        {{ addr.city }}, {{ addr.state }}, {{ addr.zip_code }}, {{ addr.country }}<br>
+                                        {{ addr.phone }}
+                                    </div>
+                                </label>
+                            </div>
+
+                            <!-- Delete Button -->
+
+                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete address">
+                                <i class="bi bi-trash"></i>
+                            </button>
+
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-muted small border rounded p-3 bg-light">
+                        No saved addresses yet. Add your first shipping address below.
+                    </p>
+                    {% endif %}
+                </div>
+
+                <hr class="my-3">
+
+                <!-- 2. Inline Form to Enter a New Address (Matches Checkout Form Style) -->
+                <div>
+                    <h2 class="h5 mb-3">Add a New Address</h2>
+                    <form method="POST" action="{{ url_for('addresses') }}" novalidate>
+                        {{ form.hidden_tag() }}
+                        <div class="row g-3">
+                            <div class="col-md-6">{{ render_field(form.first_name, value=current_user.full_name.split('
+                                ')[0]) }}
+                            </div>
+                            <div class="col-md-6">{{ render_field(form.last_name, value=current_user.full_name.split('
+                                ')[1]) }}
+                            </div>
+
+                            <div class="col-md-6">{{ render_field(form.email, value=current_user.email) }}</div>
+                            <div class="col-md-6">{{ render_field(form.phone) }}</div>
+
+                            <div class="col-12">{{ render_field(form.address_line1) }}</div>
+                            <div class="col-12">{{ render_field(form.address_line2) }}</div>
+
+                            <div class="col-md-4">{{ render_field(form.city) }}</div>
+                            <div class="col-md-4">{{ render_field(form.state) }}</div>
+                            <div class="col-md-4">{{ render_field(form.zip_code) }}</div>
+
+                            <div class="col-12">{{ render_field(form.country) }}</div>
+
+                            <div class="col-12 mt-3">
+                                <button type="submit" class="btn btn-brand px-4">Save Address</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</main>
+{% endblock %}

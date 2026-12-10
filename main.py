@@ -826,7 +826,7 @@ def wishlist():
 		.where(Wishlist.user_id == current_user.id, Product.deleted_at.is_(None))
 	).scalars().unique().all()
 
-	return render_template("shop/wishlist.html", products=products)
+	return render_template("auth/wishlist.html", products=products)
 
 
 # Registration page
@@ -923,6 +923,84 @@ def login():
 @login_required
 def dashboard():
 	return render_template("auth/dashboard.html")
+
+
+# Addresses page
+@app.route("/addresses", methods=['GET', 'POST'])
+@login_required
+def addresses():
+	addresses = db.session.execute(
+		db.select(Address)
+		.where(Address.user_id == current_user.id)
+		.order_by(Address.is_default.desc(), Address.id.desc())
+	).scalars().all()
+
+	address_form = AddressForm()
+
+	if address_form.validate_on_submit():
+		new_address = Address(
+			user_id=current_user.id,
+			full_name=f"{address_form.first_name.data} {address_form.last_name.data}".strip(),
+			email=address_form.email.data,
+			phone=address_form.phone.data,
+			address_line1=address_form.address_line1.data,
+			address_line2=address_form.address_line2.data,
+			city=address_form.city.data,
+			state=address_form.state.data,
+			zip_code=address_form.zip_code.data,
+			country=address_form.country.data
+		)
+		db.session.add(new_address)
+		db.session.commit()
+		flash("Address added successfully!", "success")
+		return redirect(url_for('addresses'))
+
+	return render_template("auth/addresses.html", addresses=addresses, form=address_form)
+
+
+@app.route("/set-default-address", methods=['POST'])
+@login_required
+def set_default_address():
+	data = request.get_json(silent=True)
+
+	try:
+		# Extract individual fields
+		user_id = current_user.id
+		selected_address_id = int(data.get('selectedAddressId'))
+	except (KeyError, TypeError, ValueError, AttributeError):
+		return jsonify({'status': 'error', 'message': 'Invalid data types provided!'}), 400
+
+	try:
+		address = db.session.execute(
+			db.select(Address)
+			.where(Address.id == selected_address_id, Address.user_id == user_id)
+		).scalar_one_or_none()
+
+		if not address:
+			return jsonify({'status': 'error', 'message': 'Address not found.'}), 404
+
+		# Check if this is the default address
+		if address.is_default:
+			return jsonify({'status': 'error', 'message': 'Address already set as default.'}), 400
+		else:
+			# Reset any previous default address(es) for this user
+			db.session.execute(
+				db.update(Address)
+				.where(Address.user_id == user_id)
+				.values(is_default=False)
+			)
+
+			address.is_default = True
+			db.session.commit()
+
+		return jsonify({
+			'status': 'success',
+			'message': 'Default address updated.',
+		}), 200
+
+	except Exception as e:
+		db.session.rollback()
+		return jsonify({'status': 'error', 'message': str(e)}), 500
 
 
 # Logout
