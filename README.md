@@ -1,17 +1,32 @@
-# Northfield Online Shop
+# 🛒 Northfield Online Shop
 
 A full-stack ecommerce application built with Python and Flask. Northfield supports product discovery, guest and authenticated shopping carts, wishlists, saved addresses, order history, and secure Stripe Checkout payments.
 
 **Live site:** [shop.sanjaykarmakar.in](https://shop.sanjaykarmakar.in)  
 **Source code:** [github.com/sanjay-karmakar/python-online-shop](https://github.com/sanjay-karmakar/python-online-shop)
 
-## Overview
+## 🚀 Technology Stack
+
+| Area | Technology |
+| --- | --- |
+| Backend | Python 3.10+, Flask 3 |
+| Database | MySQL, SQLAlchemy 2.0, Flask-SQLAlchemy |
+| Authentication | Flask-Login, Werkzeug password hashing |
+| Forms | Flask-WTF, WTForms, email-validator |
+| Payments | Stripe Checkout, Stripe webhooks |
+| Frontend | HTML5, CSS3, Bootstrap 5, Bootstrap Icons, Jinja2 |
+| UI interactions | JavaScript Fetch API, SweetAlert2 |
+| Production server | Gunicorn |
+| Configuration | python-dotenv |
+| Database driver | PyMySQL, cryptography |
+
+## 📖 Overview
 
 This project demonstrates a complete ecommerce workflow from catalog browsing to payment confirmation. It uses SQLAlchemy 2.0 models for relational data, Flask-Login for account sessions, server-rendered Jinja templates for the storefront, and Stripe webhooks to reconcile payment status reliably.
 
 The application is designed for a portfolio audience and includes responsive storefront pages, interactive cart controls, user account management, payment callbacks, and custom error pages.
 
-## Key Features
+## ✨ Key Features
 
 - Browse featured products and categories on the homepage
 - Search, filter, sort, and paginate the product catalog
@@ -29,22 +44,7 @@ The application is designed for a portfolio audience and includes responsive sto
 - Receive loading overlays, toast notifications, and confirmation dialogs
 - Display custom 401, 403 and 404 pages
 
-## Technology Stack
-
-| Area | Technology |
-| --- | --- |
-| Backend | Python 3.10+, Flask 3 |
-| Database | MySQL, SQLAlchemy 2.0, Flask-SQLAlchemy |
-| Authentication | Flask-Login, Werkzeug password hashing |
-| Forms | Flask-WTF, WTForms, email-validator |
-| Payments | Stripe Checkout, Stripe webhooks |
-| Frontend | HTML5, CSS3, Bootstrap 5, Bootstrap Icons, Jinja2 |
-| UI interactions | JavaScript Fetch API, SweetAlert2 |
-| Production server | Gunicorn |
-| Configuration | python-dotenv |
-| Database driver | PyMySQL, cryptography |
-
-## Application Architecture
+## 🏗️ Application Architecture
 
 ```text
 Browser
@@ -66,7 +66,7 @@ MySQL database
 
 The application uses `main.py` as its Flask entry point and registers routes directly on the app. SQLAlchemy creates the required tables automatically when the application starts.
 
-## Database Models
+## 🗄️ Database Models
 
 - **User:** account details, hashed password, and administrator flag
 - **Category:** catalog grouping and category metadata
@@ -83,7 +83,7 @@ The application uses `main.py` as its Flask entry point and registers routes dir
 
 Orders retain a snapshot of product and shipping details so the account history remains useful even if a catalog item is later changed or removed.
 
-## Project Structure
+## 📂 Project Structure
 
 ```text
 python-online-shop/
@@ -107,23 +107,23 @@ python-online-shop/
 `-- README.md
 ```
 
-## Local Setup
+## 🛠️ Local Setup
 
-### Prerequisites
+### 📋 Prerequisites
 
 - Python 3.10 or newer
 - MySQL 8.x or a compatible MySQL database
 - A Stripe account for payment testing
 - Git
 
-### 1. Clone the Repository
+### 1️⃣ Clone the Repository
 
 ```bash
 git clone https://github.com/sanjay-karmakar/python-online-shop.git
 cd python-online-shop
 ```
 
-### 2. Create and Activate a Virtual Environment
+### 2️⃣ Create and Activate a Virtual Environment
 
 Windows:
 
@@ -139,13 +139,13 @@ python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-### 3. Install Dependencies
+### 3️⃣ Install Dependencies
 
 ```bash
 python -m pip install -r requirements.txt
 ```
 
-### 4. Create the Database
+### 4️⃣ Create the Database
 
 ```sql
 CREATE DATABASE python_online_shop
@@ -155,7 +155,7 @@ CREATE DATABASE python_online_shop
 
 The application calls `db.create_all()` at startup, so no separate migration command is required for a fresh database.
 
-### 5. Configure Environment Variables
+### 5️⃣ Configure Environment Variables
 
 Create a `.env` file in the project root:
 
@@ -183,7 +183,7 @@ python -c "import secrets; print(secrets.token_hex(32))"
 
 Never commit `.env`, real API keys, database passwords, or webhook secrets. The repository `.gitignore` already excludes `.env`.
 
-### 6. Run the Development Server
+### 6️⃣ Run the Development Server
 
 ```bash
 python main.py
@@ -191,7 +191,7 @@ python main.py
 
 Open [http://127.0.0.1:5000](http://127.0.0.1:5000).
 
-## Stripe Configuration
+## 💳 Stripe Configuration
 
 The checkout flow creates a Stripe Checkout Session and sends the customer to Stripe's hosted payment page. The application expects a signed webhook endpoint at:
 
@@ -213,7 +213,7 @@ Copy the generated webhook signing secret into `STRIPE_WEBHOOK_SECRET`. The appl
 
 Use Stripe test cards and test-mode API keys during development.
 
-## Production Deployment
+## 🌐 Production Deployment
 
 The included `Procfile` starts the application with:
 
@@ -229,21 +229,21 @@ For a production deployment:
 4. Run the app through Gunicorn behind a HTTPS-enabled reverse proxy.
 5. Restrict database and application credentials to the deployment environment.
 
-## Core Workflows
+## 🔄 Core Workflows
 
-### Guest Shopping
+### 🛒 Guest Shopping
 
 Guests receive a session identifier and can add products to a persistent cart. On registration or login, the guest cart is merged into the user's cart, with duplicate product and variant entries combined.
 
-### Checkout and Payments
+### 💰 Checkout and Payments
 
 Checkout validates the cart and shipping details, creates immutable order records, and starts a Stripe Checkout Session. Payment success is verified by the callback and confirmed again by the signed webhook before the cart is cleared.
 
-### Account Management
+### 👤 Account Management
 
 Authenticated users can manage saved addresses, select a default address, maintain a wishlist, and review orders and line-item details from their dashboard.
 
-## Security Notes
+## 🔐 Security Notes
 
 - Passwords are stored as Werkzeug-generated hashes.
 - Flask-WTF validates submitted forms and protects forms with CSRF tokens.
@@ -252,7 +252,7 @@ Authenticated users can manage saved addresses, select a default address, mainta
 - Checkout and account routes use server-side ownership checks for addresses and carts.
 - Secrets are loaded from environment variables and must not be committed to source control.
 
-## Roadmap
+## 🗺️ Roadmap
 
 - Add automated tests for cart, authentication, checkout, and webhook flows
 - Add an administrative catalog and order management interface
@@ -261,11 +261,11 @@ Authenticated users can manage saved addresses, select a default address, mainta
 - Add CI/CD and automated deployment checks
 - Improve product image and media management
 
-## License
+## 📜 License
 
 This project is available for portfolio and educational use. Add a license file if you plan to distribute it under specific terms.
 
-## Author
+## 👨‍💻 Author
 
 **Sanjay Karmakar**  
 [Portfolio](https://sanjaykarmakar.in) · [LinkedIn](https://www.linkedin.com/in/sanjay-karmakar/) · [GitHub](https://github.com/sanjay-karmakar)
