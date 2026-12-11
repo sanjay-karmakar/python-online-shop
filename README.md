@@ -4,8 +4,8 @@ A full-stack ecommerce application built with **Python**, **Flask**, **SQLAlchem
 
 This project demonstrates a complete ecommerce workflow from catalog browsing to payment confirmation. It uses SQLAlchemy 2.0 models for relational data, Flask-Login for account sessions, server-rendered Jinja templates for the storefront, and Stripe webhooks to reconcile payment status reliably.
 
-**Live site:** [shop.sanjaykarmakar.in](https://shop.sanjaykarmakar.in)  
-**Source code:** [github.com/sanjay-karmakar/python-online-shop](https://github.com/sanjay-karmakar/python-online-shop)
+- **Live site:** [shop.sanjaykarmakar.in](https://shop.sanjaykarmakar.in)
+- **Source code:** [github.com/sanjay-karmakar/python-online-shop](https://github.com/sanjay-karmakar/python-online-shop)
 
 ---
 
@@ -55,7 +55,7 @@ This project demonstrates a complete ecommerce workflow from catalog browsing to
   - **Loading Overlay:** Provides feedback during asynchronous operations.
   - **Toast Notifications:** Displays success, warning, and error feedback.
 - **Custom Error Pages:**
-  - Custom 403 and 404 views provide user-friendly responses for forbidden and missing pages.
+  - Custom 401, 403 and 404 views provide user-friendly responses for forbidden and missing pages.
 
 ---
 
