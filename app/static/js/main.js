@@ -197,8 +197,9 @@ async function updateCart(event, cartItemId, action = 'default') {
 
 // Toggle wishlist
 async function toggleWishlist(btn, productId) {
-    const variant_select = document.querySelector(`input[name="variant_${productId}"]:checked`)
-    const vari_id = variant_select ? variant_select.value : ''
+    const variant_select = document.querySelector(`input[name="variant_${productId}"]:checked`);
+    const raw_vari_id = variant_select ? variant_select.value : btn.dataset.variantId;
+    const vari_id = (raw_vari_id && raw_vari_id !== 'None' && raw_vari_id !== 'null') ? raw_vari_id : '';
 
     const response = await fetch(`/wishlist/toggle/${productId}?variant_id=${vari_id}`, {
             method: 'POST',
@@ -210,15 +211,41 @@ async function toggleWishlist(btn, productId) {
     if (response.redirected) return window.location.href = response.url
 
     const data = await response.json()
+
+    if (!response.ok || data.status === 'error') {
+        showToast(data.message || 'Failed to update wishlist.', 'error');
+        return;
+    }
+
     btn.querySelector('i').className = data.added ? 'bi bi-heart-fill text-danger' : 'bi bi-heart';
+
+    // If removed while on the /wishlist page, remove the product card from the grid
+    if (!data.added && window.location.pathname === '/wishlist') {
+        const cardCol = btn.closest('.col-6, .col-md-4, .col-lg-3');
+        const gridRow = cardCol?.parentElement;
+        cardCol?.remove();
+
+        // If that was the last item, replace the empty grid with the empty state message
+        if (gridRow && gridRow.children.length === 0) {
+            gridRow.outerHTML = `
+                <div class="card border-0 bg-light text-center py-5">
+                    <div class="card-body">
+                        <i class="bi bi-heart display-5 text-muted"></i>
+                        <p class="text-muted mt-3 mb-3">Your wishlist is currently empty.</p>
+                        <a href="/shop" class="btn btn-brand btn-sm">Explore Products</a>
+                    </div>
+                </div>`;
+        }
+        showToast(data.added ? 'Added to wishlist!' : 'Removed from wishlist.', data.added ? 'success' : 'info');
+    }
 }
 
 
 // Default address
 document.querySelectorAll('input[name="default_address"]').forEach(radio => {
-    radio.addEventListener('change', async(e) => {
+    radio.addEventListener('change', async (e) => {
         const selectedAddressId = radio.value; // or e.target.value
-        console.log('Selected Address ID:', selectedAddressId);
+        // console.log('Selected Address ID:', selectedAddressId);
 
         const loader = document.querySelector('#loader-overlay')
 
@@ -255,17 +282,14 @@ document.querySelectorAll('input[name="default_address"]').forEach(radio => {
                 existingBadge?.remove();
             });
 
-            // Highlight the newly selected card and insert the "Default" badge next to full_name
-            const selectedCard = radio.closest('.border.rounded');
-            if (selectedCard) {
-                selectedCard.classList.remove('bg-white');
-                selectedCard.classList.add('bg-light');
+            document.querySelectorAll('.address-card').forEach(card => {
+                const isDefault = card.dataset.id === selectedAddressId;
 
-                const nameRow = selectedCard.querySelector('.d-flex.align-items-center');
-                if (nameRow) {
-                    nameRow.insertAdjacentHTML('beforeend', '<span class="badge bg-secondary">Default</span>');
-                }
-            }
+                card.classList.toggle('bg-light', isDefault);
+                card.classList.toggle('bg-white', !isDefault);
+                card.querySelector('.default-badge')?.classList.toggle('d-none', !isDefault);
+                card.querySelector('.delete-address-btn')?.classList.toggle('d-none', isDefault);
+            });
 
             // Show success toast
             showToast(result.message || 'Default address updated.', result.status || 'success');

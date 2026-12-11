@@ -3,70 +3,150 @@
 
 {% block content %}
 <main>
-    <section class="bg-light py-4 border-bottom">
+    <!-- Soft Ice-Teal Header Banner -->
+    <section class="account-hero py-4">
         <div class="container d-flex justify-content-between align-items-center">
             <div>
-                <h1 class="h3 mb-1">My Orders</h1>
-                <p class="text-muted small mb-0">Welcome back, {{ current_user.full_name }}</p>
+                <h1 class="h3 mb-1" style="color: var(--ink);">My Orders</h1>
+                <p class="text-muted small mb-0">Track, review, and manage your recent purchases</p>
             </div>
-            <a href="{{ url_for('logout') }}" class="btn btn-outline-danger btn-sm">
-                <i class="bi bi-box-arrow-right me-1"></i> Logout
+            <a href="{{ url_for('shop') }}" class="btn btn-brand btn-sm">
+                <i class="bi bi-bag me-1"></i> Continue Shopping
             </a>
         </div>
     </section>
 
     <div class="container py-5">
         <div class="row g-4">
+            <!-- Left Sidebar -->
             {% include "partials/_account_sidebar.html" %}
 
+            <!-- Right Panel: Orders List -->
             <div class="col-lg-9">
                 {% if orders %}
                     {% for order in orders %}
-                    <div class="card border shadow-sm mb-3">
-                        <div class="card-header bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div class="card border shadow-sm mb-4">
+                        <!-- Order Header -->
+                        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 py-3"
+                             style="background-color: #f8fafc;">
                             <div>
-                                <span class="fw-bold">{{ order.order_number }}</span>
-                                <span class="text-muted small ms-2">{{ order.created_at.strftime('%b %d, %Y') }}</span>
+                                <span class="fw-bold" style="color: var(--ink);">{{ order.order_number }}</span>
+                                <span class="text-muted small ms-2">
+                                    <i class="bi bi-calendar3 me-1"></i>{{ order.created_at.strftime('%b %d, %Y') }}
+                                </span>
                             </div>
+
                             <div class="d-flex align-items-center gap-2">
-                                <span class="badge bg-{{ 'success' if order.status.value == 'delivered' else 'warning text-dark' }}">
-                                    {{ order.status.value|title }}
+                                <!-- Order Status Badge -->
+                                {% set status_val = order.status.value %}
+                                <span class="badge
+                                    {% if status_val == 'delivered' %}badge-brand
+                                    {% elif status_val == 'cancelled' %}bg-danger
+                                    {% elif status_val == 'shipped' %}bg-info text-dark
+                                    {% else %}bg-warning text-dark{% endif %}">
+                                    {{ status_val|title }}
                                 </span>
-                                <span class="badge bg-{{ 'success' if order.payment_status.value == 'paid' else 'secondary' }}">
-                                    {{ order.payment_status.value|title }}
+
+                                <!-- Payment Status Badge -->
+                                {% set pay_val = order.payment_status.value %}
+                                <span class="badge
+                                    {% if pay_val == 'paid' %}badge-brand-soft
+                                    {% elif pay_val == 'failed' %}bg-danger
+                                    {% else %}bg-secondary{% endif %}">
+                                    {{ pay_val|title }}
                                 </span>
-                                <strong class="ms-2">${{ "%.2f"|format(order.grand_total) }}</strong>
+
+                                <strong class="ms-2" style="color: var(--ink);">
+                                    ${{ "%.2f"|format(order.grand_total) }}
+                                </strong>
                             </div>
                         </div>
 
+                        <!-- Order Items List -->
                         <div class="card-body">
-                            {% for item in order.items %}
-                            <div class="d-flex align-items-center justify-content-between {% if not loop.last %}border-bottom pb-2 mb-2{% endif %}">
+                            {% for item in order.order_items %}
+                            <div class="d-flex align-items-center justify-content-between {% if not loop.last %}border-bottom pb-3 mb-3{% endif %}">
                                 <div class="d-flex align-items-center gap-3">
                                     {% if item.product_details.main_image %}
-                                    <img src="{{ item.product_details.main_image }}"
-                                         alt="{{ item.product_details.name }}"
-                                         class="rounded object-fit-cover"
-                                         style="width: 52px; height: 52px;">
+                                    <a href="{{ url_for('product', product_slug=item.product_details.slug) }}">
+                                        <img src="{{ item.product_details.main_image }}"
+                                             alt="{{ item.product_details.name }}"
+                                             class="rounded object-fit-cover border"
+                                             style="width: 56px; height: 56px;">
+                                    </a>
                                     {% endif %}
                                     <div>
-                                        <div class="fw-semibold small">{{ item.product_details.name }}</div>
+                                        <a href="{{ url_for('product', product_slug=item.product_details.slug) }}"
+                                           class="fw-semibold small text-decoration-none"
+                                           style="color: var(--ink);">
+                                            {{ item.product_details.name }}
+                                        </a>
                                         <div class="text-muted" style="font-size: 0.8rem;">
-                                            Qty: {{ item.quantity }}
+                                            Qty: {{ item.quantity }} × ${{ "%.2f"|format(item.unit_price) }}
                                             {% if item.product_details.size %}
-                                                · Size: {{ item.product_details.size }}
+                                                · Size: <span class="fw-semibold">{{ item.product_details.size }}</span>
                                             {% endif %}
                                         </div>
                                     </div>
                                 </div>
-                                <span class="small fw-semibold">${{ "%.2f"|format(item.total_price) }}</span>
+                                <span class="small fw-bold" style="color: var(--ink);">
+                                    ${{ "%.2f"|format(item.subtotal) }}
+                                </span>
                             </div>
                             {% endfor %}
                         </div>
 
+                        <!-- Expandable Order Details Collapse -->
+                        <div class="collapse border-top" id="orderDetails-{{ order.id }}" style="background-color: #f8fafc;">
+                            <div class="card-body small">
+                                <div class="row g-3">
+                                    <div class="col-md-7">
+                                        <div class="fw-bold mb-1" style="color: var(--ink);">Delivery Address</div>
+                                        <div class="text-muted">
+                                            {{ order.shipping_address.full_name }}<br>
+                                            {{ order.shipping_address.address_line1 }}{% if order.shipping_address.address_line2 %}, {{ order.shipping_address.address_line2 }}{% endif %}<br>
+                                            {{ order.shipping_address.city }}, {{ order.shipping_address.state }}, {{ order.shipping_address.zip_code }}, {{ order.shipping_address.country }}<br>
+                                            Phone: {{ order.shipping_address.phone }}
+                                        </div>
+                                        {% if order.order_notes %}
+                                        <div class="mt-2 text-muted">
+                                            <span class="fw-semibold text-dark">Notes:</span> {{ order.order_notes }}
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="col-md-5">
+                                        <div class="fw-bold mb-1" style="color: var(--ink);">Price Breakdown</div>
+                                        <div class="d-flex justify-content-between text-muted mb-1">
+                                            <span>Subtotal:</span>
+                                            <span>${{ "%.2f"|format(order.subtotal) }}</span>
+                                        </div>
+                                        <div class="d-flex justify-content-between text-muted mb-1">
+                                            <span>Shipping:</span>
+                                            <span>{{ "Free" if order.shipping_cost == 0 else "$%.2f"|format(order.shipping_cost) }}</span>
+                                        </div>
+                                        <div class="d-flex justify-content-between fw-bold border-top pt-1 mt-1" style="color: var(--ink);">
+                                            <span>Grand Total:</span>
+                                            <span>${{ "%.2f"|format(order.grand_total) }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Order Footer -->
                         <div class="card-footer bg-white d-flex justify-content-between align-items-center small text-muted">
-                            <span>Ship to: {{ order.shipping_address.full_name }}, {{ order.shipping_address.city }}</span>
-                            <span>Shipping: ${{ "%.2f"|format(order.shipping_cost) }}</span>
+                            <span>
+                                <i class="bi bi-geo-alt me-1"></i>
+                                Ship to: {{ order.shipping_address.full_name }}, {{ order.shipping_address.city }}
+                            </span>
+                            <button type="button"
+                                    class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold"
+                                    style="color: var(--brand);"
+                                    data-bs-toggle="collapse"
+                                    data-bs-target="#orderDetails-{{ order.id }}"
+                                    aria-expanded="false">
+                                View Details <i class="bi bi-chevron-down ms-1"></i>
+                            </button>
                         </div>
                     </div>
                     {% endfor %}

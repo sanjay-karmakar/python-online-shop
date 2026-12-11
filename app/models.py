@@ -22,12 +22,12 @@ class User(UserMixin, db.Model):
 	is_admin: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
 	created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.now)
-	updated_at: Mapped[datetime] = mapped_column(DateTime, nullable=True)
+	updated_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, onupdate=datetime.now)
 	deleted_at: Mapped[datetime] = mapped_column(DateTime, nullable=True)
 
 	# Relationships
 	wishlist_items = relationship("Wishlist", back_populates="user")
-	addresses = relationship("Address", back_populates='user')
+	addresses = relationship("Address", back_populates='user', cascade="all, delete-orphan", order_by="desc(Address.is_default)")
 
 
 # Category
@@ -42,7 +42,7 @@ class Category(db.Model):
 	description: Mapped[str] = mapped_column(Text, nullable=True)
 
 	created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.now)
-	updated_at: Mapped[datetime] = mapped_column(DateTime, nullable=True)
+	updated_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, onupdate=datetime.now)
 	deleted_at: Mapped[datetime] = mapped_column(DateTime, nullable=True)
 
 	# Relationships
@@ -72,7 +72,7 @@ class Product(db.Model):
 
 	is_featured: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 	created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.now)
-	updated_at: Mapped[datetime] = mapped_column(DateTime, nullable=True)
+	updated_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, onupdate=datetime.now)
 	deleted_at: Mapped[datetime] = mapped_column(DateTime, nullable=True)
 
 	# Relationships
@@ -264,11 +264,11 @@ class Order(db.Model):
 	)
 	# In Python Code => order.payment_status = PaymentStatus.PAID, 	in HTML => order.status.payment_status|title
 
-	stripe_session_id: Mapped[str | None] = mapped_column(String(255), unique=True, nullable=False)
-	stripe_payment_intent_id: Mapped[str | None] = mapped_column(String(255), unique=True, nullable=False)
+	stripe_session_id: Mapped[str | None] = mapped_column(String(255), unique=True, nullable=True)
+	stripe_payment_intent_id: Mapped[str | None] = mapped_column(String(255), unique=True, nullable=True)
 
 	created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.now)
-	updated_at: Mapped[datetime] = mapped_column(DateTime, nullable=True)
+	updated_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, onupdate=datetime.now)
 	deleted_at: Mapped[datetime] = mapped_column(DateTime, nullable=True)
 
 	# Relationship

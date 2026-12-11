@@ -47,6 +47,7 @@
                                         <a href="javascript: void(0);"
                                            class="btn btn-sm btn-outline-secondary"
                                            aria-label="Add to wishlist"
+                                           data-variant-id="{{item.variant_id}}"
                                            onclick="toggleWishlist(this, {{item.product_id}})">
                                             {% if item.product_id in wishlisted_product_ids: %}
                                             <i class="bi bi-heart-fill text-danger"></i>

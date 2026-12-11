@@ -36,6 +36,15 @@
     background: #dc3545; /* Red for errors */
 }
 
+.custom-toast.warning {
+    background: #f59e0b; /* Warm Amber */
+    color: #1d2433;      /* Dark Charcoal Ink text for crisp readability */
+}
+
+.custom-toast.warning .toast-close {
+    color: #1d2433;
+}
+
 .toast-close {
     background: none;
     border: none;

@@ -23,7 +23,7 @@
                     {% if addresses %}
                     <div class="vstack gap-2 pe-1" style="max-height: 260px; overflow-y: auto;">
                         {% for addr in addresses %}
-                        <div class="border rounded p-3 d-flex justify-content-between align-items-start gap-3 {{ 'bg-light' if addr.is_default else 'bg-white' }}">
+                        <div class="address-card border rounded p-3 d-flex justify-content-between align-items-start gap-3 {{ 'bg-light' if addr.is_default else 'bg-white' }}" data-id="{{ addr.id }}">
                             <!-- Radio Form to Set Default -->
                             <div class="form-check mb-0">
                                 <input class="form-check-input address-card"
@@ -47,13 +47,13 @@
                                     </div>
                                 </label>
                             </div>
-
                             <!-- Delete Button -->
-
-                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete address">
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-danger delete-address-btn {{ 'd-none' if addr.is_default }}"
+                                    data-address-id="{{ addr.id }}"
+                                    title="Delete address">
                                 <i class="bi bi-trash"></i>
                             </button>
-
                         </div>
                         {% endfor %}
                     </div>

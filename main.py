@@ -21,6 +21,12 @@ from werkzeug.security import generate_password_hash, check_password_hash
 # Environment load
 load_dotenv()
 
+# Stripe initialization
+import stripe
+stripe.api_key = os.environ.get("STRIPE_SECRET_KEY")
+STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET")
+
+
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 
 app = Flask(
@@ -68,11 +74,10 @@ app.config['SQLALCHEMY_DATABASE_URI'] = (
 db.init_app(app)
 
 # Import models AFTER db.init_app(app) so db.create_all() sees them
-from app.models import User, Category, Product, ProductReview, Wishlist, Cart, CartItem, Address, Order, OrderItem
+from app.models import User, Category, Product, ProductReview, Wishlist, Cart, CartItem, Address, Order, OrderItem, OrderStatus, PaymentStatus
 
 with app.app_context():
 	db.create_all()
-
 
 # End:: Database section
 
@@ -251,6 +256,19 @@ def product(product_slug):
 def toggle_wishlist(product_id):
 	variant_id = request.args.get("variant_id", type=int)
 
+	product_details = db.session.execute(
+		db.select(Product)
+		.options(selectinload(Product.variants))
+		.where(Product.id == product_id, Product.deleted_at.is_(None))
+	).scalar_one_or_none()
+
+	if not product_details:
+		return jsonify({"status": "error", "message": "Product not found"}), 404
+
+	# Auto-assign first variant if none was passed (e.g., clicked from product card)
+	if not variant_id and product_details.variants:
+		variant_id = product_details.variants[0].id
+
 	item_exist = db.session.execute(
 		db.select(Wishlist)
 		.where(
@@ -275,7 +293,7 @@ def toggle_wishlist(product_id):
 
 	db.session.commit()
 
-	return jsonify({"added": added}), 200
+	return jsonify({"added": added, "status": "success", "message": "Product added to wishlist."}), 200
 
 
 # """Cart section"""
@@ -429,7 +447,7 @@ def add_to_cart():
 		if variant_id:
 			valid_variant_ids = [v.id for v in product_details.variants]
 			# OR valid_variant_ids = {v.id for v in product_details.variants}
-			pprint(valid_variant_ids)
+			# pprint(valid_variant_ids)
 			if variant_id not in valid_variant_ids:
 				return jsonify({'status': 'error', 'message': 'Invalid variant for this product'}), 400
 
@@ -735,6 +753,9 @@ def checkout():
 				)
 				db.session.add(shipping_address)
 
+		# Stripe line items
+		line_items = []
+
 		# Create Order & OrderItems if address was successfully resolved
 		if shipping_address_data:
 			try:
@@ -744,9 +765,6 @@ def checkout():
 				shipping_cost = Decimal(str(user_cart.shipping_cost))
 				grand_total = Decimal(str(user_cart.grand_total))
 
-				stripe_session_id = random.randint(1, 1000)
-				stripe_payment_intent_id = random.randint(1, 1000)
-
 				new_order = Order(
 					order_number=order_number,
 					user_id=user_id,
@@ -754,9 +772,7 @@ def checkout():
 					order_notes=address_form.order_notes.data if address_form.order_notes.data else None,
 					subtotal=subtotal,
 					shipping_cost=shipping_cost,
-					grand_total=grand_total,
-					stripe_session_id=stripe_session_id,
-					stripe_payment_intent_id=stripe_payment_intent_id
+					grand_total=grand_total
 				)
 
 				db.session.add(new_order)
@@ -788,9 +804,59 @@ def checkout():
 					)
 					db.session.add(order_item)
 
+					# Build STRIPE line items
+					product_name = item.product.name
+					if item.variant:
+						product_name += f" (Size: {item.variant.size})"
+
+					line_items.append({
+						"price_data": {
+							"currency": "usd",
+							"product_data": {
+								"name": product_name,
+							},
+							"unit_amount": int(round(item.product.price * 100)),
+						},
+						"quantity": item.quantity,
+					})
+
 				# Delete the cart after transferring items to the order
-				db.session.delete(user_cart)
+				# db.session.delete(user_cart)
+				# db.session.commit()
+
+				# Add shipping cost as a separate line item if > 0
+				if shipping_cost > 0:
+					line_items.append({
+						"price_data": {
+							"currency": "usd",
+							"product_data": {
+								"name": "Standard Shipping",
+							},
+							"unit_amount": int(round(shipping_cost * 100)),
+						},
+						"quantity": 1,
+					})
+
+				# Create Stripe Checkout Session
+				checkout_session = stripe.checkout.Session.create(
+					line_items=line_items,
+					mode="payment",
+					customer_email=shipping_address_data["email"],
+					metadata={
+						"order_id": str(new_order.id),
+						"order_number": new_order.order_number,
+					},
+					success_url=url_for("payment_success", _external=True) + "?session_id={CHECKOUT_SESSION_ID}",
+					# cancel_url=url_for("payment_cancel", order_id=new_order.id, _external=True),
+					cancel_url=url_for("payment_cancel", _external=True) + "?session_id={CHECKOUT_SESSION_ID}",
+				)
+
+				# Save Stripe Session ID on the Order and commit
+				new_order.stripe_session_id = checkout_session.id
 				db.session.commit()
+
+				# Redirect customer to Stripe's hosted payment page
+				return redirect(checkout_session.url, code=303)
 
 				# pprint(vars(order_item))
 				# print(f"Generated Order & Order Item ID: {new_order.id}, {order_item.id}")
@@ -805,6 +871,167 @@ def checkout():
 				return redirect(url_for("checkout"))
 
 	return render_template("shop/checkout.html", form=address_form, cart=user_cart)
+
+
+# Stripe webhook
+@app.route("/stripe-webhook", methods=["POST"])
+def stripe_webhook():
+	payload = request.get_data()
+	sig_header = request.headers.get("Stripe-Signature")
+
+	if not STRIPE_WEBHOOK_SECRET:
+		return jsonify({"status": "error", "message": "Webhook secret not configured"}), 500
+
+	try:
+		event = stripe.Webhook.construct_event(
+			payload=payload,
+			sig_header=sig_header,
+			secret=STRIPE_WEBHOOK_SECRET
+		)
+	except ValueError:
+		return jsonify({"status": "error", "message": "Invalid payload"}), 400
+	except stripe.error.SignatureVerificationError:
+		return jsonify({"status": "error", "message": "Invalid signature"}), 400
+
+	event_type = event["type"]
+	session_obj = event["data"]["object"]
+	session_id = session_obj.get("id")
+
+	# Payment succeeded -> Mark order PAID & clear user's cart
+	if event_type == "checkout.session.completed":
+		if session_obj.get("payment_status") == "paid":
+			try:
+				order = db.session.execute(
+					db.select(Order).where(Order.stripe_session_id == session_id)
+				).scalar_one_or_none()
+
+				# Idempotency guard: skip if /payment/success already marked it PAID
+				if order and order.payment_status != PaymentStatus.PAID:
+					order.payment_status = PaymentStatus.PAID
+					order.status = OrderStatus.PROCESSING
+					order.stripe_payment_intent_id = session_obj.get("payment_intent")
+
+					# Clear logged-in user's active cart if it still exists
+					if order.user_id:
+						active_cart = db.session.execute(
+							db.select(Cart).where(Cart.user_id == order.user_id)
+						).scalar_one_or_none()
+						if active_cart:
+							db.session.delete(active_cart)
+
+					db.session.commit()
+
+			except Exception as e:
+				db.session.rollback()
+				print("WEBHOOK DB ERROR:", e)
+				return jsonify({"status": "error"}), 500
+
+	# Checkout session expired (user abandoned payment after 24h) -> Mark CANCELLED
+	elif event_type == "checkout.session.expired":
+		try:
+			order = db.session.execute(
+				db.select(Order).where(Order.stripe_session_id == session_id)
+			).scalar_one_or_none()
+
+			if order and order.payment_status == PaymentStatus.UNPAID:
+				order.status = OrderStatus.CANCELLED
+				db.session.commit()
+
+		except Exception as e:
+			db.session.rollback()
+			print("WEBHOOK EXPIRED ERROR:", e)
+			return jsonify({"status": "error"}), 500
+
+	return jsonify({"status": "success"}), 200
+
+
+# Payment Success Callback
+@app.route("/payment/success")
+def payment_success():
+	session_id = request.args.get("session_id")
+	if not session_id:
+		flash("Invalid payment session.", "danger")
+		return redirect(url_for("home"))
+
+	try:
+		checkout_session = stripe.checkout.Session.retrieve(session_id)
+
+		order = db.session.execute(
+			db.select(Order)
+			.where(Order.stripe_session_id == session_id)
+		).scalar_one_or_none()
+
+		if not order:
+			flash("Order not found.", "danger")
+			return redirect(url_for("home"))
+
+		if checkout_session.payment_status == "paid":
+			# Only process once (prevents duplicate work if user refreshes the success URL)
+			if order.payment_status != PaymentStatus.PAID:
+				order.payment_status = PaymentStatus.PAID
+				order.status = OrderStatus.PROCESSING
+				order.stripe_payment_intent_id = checkout_session.payment_intent
+
+				# Clear the active cart
+				active_cart = None
+				if order.user_id:
+					active_cart = db.session.execute(
+						db.select(Cart)
+						.where(Cart.user_id == order.user_id)
+					).scalar_one_or_none()
+				elif session.get("guest_user_id"):
+					active_cart = db.session.execute(
+							db.select(Cart).where(Cart.session_id == session.get("guest_user_id"))
+					).scalar_one_or_none()
+
+				if active_cart:
+					db.session.delete(active_cart)
+
+				db.session.commit()
+				session.pop("guest_user_id", None)  # Clean up guest session after commit
+
+			return redirect(url_for("order_confirmation", order_number=order.order_number))
+
+		flash("Payment has not been completed yet.", "warning")
+		return redirect(url_for("checkout"))
+
+	except Exception as e:
+		db.session.rollback()
+		flash(f"Error verifying payment: {str(e)}", "danger")
+		return redirect(url_for("home"))
+
+
+# Payment Canceled Callback
+@app.route("/payment/cancel")
+def payment_cancel():
+	session_id = request.args.get("session_id")
+
+	if session_id:
+		order = db.session.execute(
+			db.select(Order).where(Order.stripe_session_id == session_id)
+		).scalar_one_or_none()
+
+		if order and order.payment_status == PaymentStatus.UNPAID:
+			order.status = OrderStatus.CANCELLED
+			db.session.commit()
+
+	flash("Payment was cancelled. Your cart items are still saved.", "warning")
+	return redirect(url_for("checkout"))
+
+
+# Order Confirmation / Receipt Page
+@app.route("/order-confirmation/<string:order_number>")
+def order_confirmation(order_number):
+	order = db.session.execute(
+		db.select(Order)
+		.options(selectinload(Order.order_items))
+		.where(Order.order_number == order_number)
+	).scalar_one_or_none()
+
+	if not order or order.payment_status != PaymentStatus.PAID:
+		abort(404)
+
+	return render_template("shop/order_confirmation.html", order=order)
 
 
 # Wishlist page
@@ -922,7 +1149,14 @@ def login():
 @app.route("/dashboard")
 @login_required
 def dashboard():
-	return render_template("auth/dashboard.html")
+	orders = db.session.execute(
+		db.select(Order)
+		.options(selectinload(Order.order_items))
+		.where(Order.user_id == current_user.id)
+		.order_by(Order.created_at.desc())
+	).scalars().all()
+
+	return render_template("auth/dashboard.html", orders=orders)
 
 
 # Addresses page
