@@ -1278,6 +1278,10 @@ def contact():
 
 
 # 401
+@app.errorhandler(401)
+def unauthorized(error):
+	return render_template("errors/401.html"), 401
+
 
 
 # 403
