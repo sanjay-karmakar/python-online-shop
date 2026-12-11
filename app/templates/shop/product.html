@@ -65,7 +65,9 @@
                     </a>
                 </div>
                 <ul class="list-unstyled small text-muted">
-                    <li><i class="bi bi-truck"></i> Free shipping over $75</li>
+                    {% if free_shipping_threshold %}
+                        <li><i class="bi bi-truck"></i> Free shipping over ${{ free_shipping_threshold }}</li>
+                    {% endif %}
                     <li><i class="bi bi-arrow-repeat"></i> 30-day returns</li>
                 </ul>
             </div>

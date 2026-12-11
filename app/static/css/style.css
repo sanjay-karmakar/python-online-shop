@@ -292,6 +292,53 @@ footer a:hover {
     color: #ffffff;
 }
 
+.payment-option-card {
+    border: 2px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 16px 20px;
+    cursor: pointer;
+    transition: all 0.2s ease-in-out;
+    background-color: #ffffff;
+    position: relative;
+}
+
+.payment-option-card:hover {
+    border-color: #a5b4fc;
+    background-color: #f8fafc;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+    transform: translateY(-2px);
+}
+
+/* Active/Checked State using :has() */
+.payment-option-card:has(input[type="radio"]:checked) {
+    border-color: #635BFF;
+    background-color: rgba(99, 91, 255, 0.04);
+    box-shadow: 0 4px 12px rgba(99, 91, 255, 0.12);
+}
+
+/* Maintain a stronger Stripe-tinted shadow when hovering over the already-selected card */
+.payment-option-card:has(input[type="radio"]:checked):hover {
+    box-shadow: 0 6px 18px rgba(99, 91, 255, 0.2);
+}
+
+.payment-radio {
+    width: 1.25rem;
+    height: 1.25rem;
+    accent-color: #635BFF;
+    cursor: pointer;
+}
+
+.stripe-badge {
+    background-color: #635BFF;
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 20px;
+    letter-spacing: 0.3px;
+}
+
+
 @keyframes spin {
     to {
         transform: rotate(360deg);

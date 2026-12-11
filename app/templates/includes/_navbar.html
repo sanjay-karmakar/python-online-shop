@@ -18,7 +18,7 @@
                     <li class="nav-item"><a class="nav-link {{ 'active' if request.endpoint == 'contact' }}" href="{{ url_for('contact') }}">Contact</a></li>
                 </ul>
                 <form class="d-flex me-lg-3 my-2 my-lg-0" action="{{ url_for('shop') }}">
-                    <input class="form-control" type="search" placeholder="Search products" aria-label="Search">
+                    <input class="form-control" type="search" name="q" value="{{ search_query or '' }}" placeholder="Search products" aria-label="Search">
                 </form>
                 <div class="d-flex gap-2 align-items-center">
                     {% if current_user.is_authenticated %}

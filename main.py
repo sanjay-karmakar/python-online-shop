@@ -14,7 +14,7 @@ from flask_bootstrap import Bootstrap5
 
 from app.forms import RegistrationForm, LoginForm, AddressForm
 from flask_login import LoginManager, login_user, logout_user, current_user, login_required
-from sqlalchemy import func, exists
+from sqlalchemy import func, exists, or_
 from sqlalchemy.orm import joinedload, selectinload, contains_eager
 from werkzeug.security import generate_password_hash, check_password_hash
 
@@ -122,7 +122,8 @@ def shop():
 	page = request.args.get('page', 1, type=int)
 	per_page = 12
 
-	sort_by = request.args.get('sort_by', 'newest')  # Default to 'newest'
+	sort_by = request.args.get('sort_by', 'newest')  	# Default to 'newest'
+	search_query = request.args.get('q', '').strip()	# Search from navigation bar
 
 	selected_categories = request.args.getlist('category')
 	selected_min_price = request.args.get('min_price', type=float)
@@ -144,6 +145,17 @@ def shop():
 		)
 		.where(Product.deleted_at.is_(None))
 	)
+
+	# Apply search filter (matches product name, description, or category name)
+	if search_query:
+		search_pattern = f"%{search_query}%"
+		query = query.where(
+			or_(
+				Product.name.ilike(search_pattern),
+				Product.description.ilike(search_pattern),
+				Category.name.ilike(search_pattern)
+			)
+		)
 
 	# Get lowest and highest product prices dynamically
 	price_bounds = db.session.execute(
@@ -198,6 +210,8 @@ def shop():
 		products=pagination.items,
 		pagination=pagination,
 		sort_by=sort_by,
+
+		search_query=search_query,
 
 		categories=categories,
 		selected_categories=selected_categories,
@@ -652,7 +666,7 @@ def checkout():
 
 	# Prevent accessing checkout with an empty cart
 	if not user_cart or not user_cart.items:
-		flash("Your cart is empty. Add items before checking out.!", "danger")
+		flash("Your cart is empty. Add items before checking out!", "danger")
 		return redirect(url_for("cart"))
 
 	address_form = AddressForm()
