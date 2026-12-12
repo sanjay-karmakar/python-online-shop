@@ -6,25 +6,27 @@
         </h2>
         {% if categories: %}
         <div id="f1" class="accordion-collapse collapse show">
-            <div class="accordion-body">
-                {% for category in categories: %}
-                <div class="form-check">
-                    <input
-                            class="form-check-input category-checkbox"
-                            type="checkbox"
-                            value="{{category.slug}}"
-                            id="cat-{{category.id}}"
-                            onchange="applyFilters()"
-                            {% if category.slug in selected_categories %}checked{% endif %}
-                    >
-                    <label class="form-check-label" for="cat-{{category.id}}">{{ category.name }}</label>
+            <div class="accordion-body p-2">
+                <div class="category-filter-list">
+                    {% for category in categories %}
+                    <label class="category-item" for="cat-{{ category.id }}">
+                        <input
+                                class="form-check-input category-checkbox"
+                                type="checkbox"
+                                value="{{ category.slug }}"
+                                id="cat-{{ category.id }}"
+                                onchange="applyFilters()"
+                                {% if category.slug in selected_categories %}checked{% endif %}
+                        >
+                        <span class="category-name">{{ category.name }}</span>
+                    </label>
+                    {% endfor %}
                 </div>
-                {% endfor %}
             </div>
-            {% endif %}
         </div>
+        {% endif %}
     </div>
-    <div class="accordion-item">
+    <div class="accordion-item mt-4">
         <h2 class="accordion-header">
             <button class="accordion-button" data-bs-toggle="collapse" data-bs-target="#f2">Price
             </button>
@@ -62,10 +64,10 @@
 
                 <!-- Min / Max Dropdowns -->
                 <!-- Replace the Min / Max Dropdowns div with this -->
-<!--                <div class="d-flex justify-content-between text-muted small">-->
-<!--                    <span>${{ db_min_price }}</span>-->
-<!--                    <span>${{ db_max_price }}</span>-->
-<!--                </div>-->
+                <!--                <div class="d-flex justify-content-between text-muted small">-->
+                <!--                    <span>${{ db_min_price }}</span>-->
+                <!--                    <span>${{ db_max_price }}</span>-->
+                <!--                </div>-->
 
             </div>
 

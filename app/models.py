@@ -38,6 +38,9 @@ class Category(db.Model):
 	name: Mapped[str] = mapped_column(String(150), nullable=False)
 	slug: Mapped[str] = mapped_column(String(150), unique=True, nullable=False)
 	image: Mapped[str] = mapped_column(String(255), nullable=True)
+	banner_image: Mapped[str] = mapped_column(String(255), nullable=True)
+	banner_content: Mapped[str] = mapped_column(Text, nullable=True)
+	banner_shop_button: Mapped[str] = mapped_column(String(255), nullable=True)
 	short_description: Mapped[str] = mapped_column(Text, nullable=True)
 	description: Mapped[str] = mapped_column(Text, nullable=True)
 

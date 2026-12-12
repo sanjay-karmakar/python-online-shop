@@ -85,13 +85,17 @@ with app.app_context():
 # Home page
 @app.route("/")
 def home():
+	banner_categories = db.session.execute(
+		db.select(Category.id, Category.name, Category.slug, Category.banner_image, Category.banner_content, Category.banner_shop_button)
+		.order_by(Category.id.asc())
+	).all()
+
 	result_categories = db.session.execute(
 		db.select(Category.id, Category.name, Category.slug, Category.image)
 		.order_by(func.rand())
-		.limit(4)
+		# .limit(4)
 	)
 	categories = result_categories.all()
-	# Prints a dictionary of all fields and their values for each category
 
 	feature_products = db.session.execute(
 		db.select(Product)
@@ -113,14 +117,14 @@ def home():
 		.limit(3)
 	).scalars().all()
 
-	return render_template("shop/index.html", categories=categories, feature_products=feature_products, reviews=reviews)
+	return render_template("shop/index.html", banner_categories=banner_categories, categories=categories, feature_products=feature_products, reviews=reviews)
 
 
 # Shop page
 @app.route("/shop")
 def shop():
 	page = request.args.get('page', 1, type=int)
-	per_page = 12
+	per_page = 16
 
 	sort_by = request.args.get('sort_by', 'newest')  	# Default to 'newest'
 	search_query = request.args.get('q', '').strip()	# Search from navigation bar
@@ -157,21 +161,15 @@ def shop():
 			)
 		)
 
-	# Get lowest and highest product prices dynamically
-	price_bounds = db.session.execute(
-		db.select(func.min(Product.price), func.max(Product.price))
-		.where(Product.deleted_at.is_(None))
-	).one()
-
-	# Fallback to 0 and 5000 if no products exist yet
-	db_min_price = math.floor(price_bounds[0]) if price_bounds[0] is not None else 0
-	db_max_price = math.floor(price_bounds[1]) if price_bounds[1] is not None else 5000
+	# Set fixed minimum and maximum price bounds
+	db_min_price = 0
+	db_max_price = 1000
 
 	# Active slider positions
 	current_min_price = selected_min_price if selected_min_price is not None else db_min_price
 	current_max_price = selected_max_price if selected_max_price is not None else db_max_price
 
-	# Generate evenly spaced price steps for Min/Max dropdowns
+	# Generate evenly spaced price steps for Min/Max dropdowns (0, 200, 400, 600, 800, 1000)
 	step = max(1, math.ceil((db_max_price - db_min_price) / 5))
 	price_steps = list(range(db_min_price, db_max_price, step))
 	if db_max_price not in price_steps:
@@ -803,6 +801,7 @@ def checkout():
 						"slug": item.product.slug,
 						"main_image": item.product.main_image,
 						"category": item.product.category.name if item.product.category else None,
+						"category_slug": item.product.category.slug if item.product.category else None,
 						"size": item.variant.size if item.variant else None,
 					}
 

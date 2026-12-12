@@ -13,11 +13,17 @@
         </nav>
         <div class="row g-5">
             <div class="col-md-6">
-                <img id="main-img" src="{{ product.main_image }}" class="w-100 rounded mb-3" alt="{{ product.name }}">
+                <img id="main-img" class="w-100 rounded mb-3"
+                     src="{{ url_for('static', filename='assets/img/category_products/' + product.category.slug + '/' + product.main_image) }}"
+                     alt="{{ product.name }}">
                 <div class="d-flex gap-2">
                 {% if product.images: %}
                     {% for pro_image in product.images: %}
-                    <img src="{{ pro_image.image }}" class="thumb rounded" data-full="{{ pro_image.image }}" alt="{{ product.name }}" />
+                    <img
+                        class="thumb rounded"
+                        data-full="{{ pro_image.image }}"
+                        src="{{ url_for('static', filename='assets/img/category_products/' + product.category.slug + '/' + pro_image.image) }}"
+                        alt="{{ product.name }}" />
                     {% endfor %}
                 {% endif %}
                 </div>
@@ -99,7 +105,9 @@
             <div class="col-6 col-md-4 col-lg-3">
                 <div class="card product h-100 border-0">
                     <a href="{{ url_for('product', product_slug=rel_prod.slug) }}" class="ratio ratio-1x1 overflow-hidden rounded">
-                        <img src="{{ rel_prod.main_image }}" class="object-fit-cover" alt="{{ rel_prod.main_image }}">
+                        <img class="object-fit-cover"
+                            src="{{ url_for('static', filename='assets/img/category_products/' + rel_prod.category.slug + '/' + rel_prod.main_image) }}"
+                            alt="{{ rel_prod.main_image }}">
                     </a>
                     <div class="pt-3">
                         <small class="text-muted">{{ rel_prod.category.name }}</small>

@@ -137,10 +137,10 @@ Orders retain a snapshot of product and shipping details so the account history 
 ![Product Catalog](screenshots/product-catalog.png)
 ![Cart Page](screenshots/cart.png)
 ![Checkout Page](screenshots/checkout.png)
-![Stripe Payment](screenshots/editor.png)
+![Stripe Payment](screenshots/stripe.png)
 ![Registration or Login](screenshots/authentication.png)
 ![Account Dashboard](screenshots/account-dashboard.png)
-![Orders](screenshots/comments.png)
+![Orders](screenshots/orders.png)
 ![Wishlist](screenshots/wishlist.png)
 
 ---

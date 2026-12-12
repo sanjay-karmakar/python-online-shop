@@ -27,7 +27,9 @@
                         {% for item in cart.items: %}
                         <tr id="row-{{ item.id }}">
                             <td>
-                                <img src="{{ item.product.main_image }}" width="56" class="rounded me-2" alt="{{ item.product.name }}">
+                                <img class="rounded me-2"
+                                    src="{{ url_for('static', filename='assets/img/category_products/' + item.product.category.slug + '/' + item.product.main_image) }}"
+                                    width="56" alt="{{ item.product.name }}">
                                 {{ item.product.name }}
                                 {% if item.variant %}
                                     <small class="text-muted">(Size: {{ item.variant.size }})</small>

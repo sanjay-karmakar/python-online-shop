@@ -23,7 +23,8 @@
                         <div class="card product h-100 border-0">
                             <a href="{{ url_for('product', product_slug=item.product.slug) }}"
                                class="ratio ratio-1x1 overflow-hidden rounded">
-                                <img src="{{ item.product.main_image }}" class="object-fit-cover"
+                                <img class="object-fit-cover"
+                                     src="{{ url_for('static', filename='assets/img/category_products/' + item.product.category.slug + '/' + item.product.main_image) }}"
                                      alt="{{ item.product.name }}">
                             </a>
                             <div class="pt-3">

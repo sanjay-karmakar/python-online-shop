@@ -74,14 +74,16 @@
                         </label>
                     </div>
                     {% endfor %}
-                    <div class="form-check border rounded p-3 ps-5">
-                        <input class="form-check-input" type="radio" name="address_id" id="addr-new" value="new">
-                        <label class="form-check-label w-100" for="addr-new"><strong>Use a new address</strong></label>
-                    </div>
+
                 </div>
                 {% else %}
                 <input type="hidden" name="address_id" value="new">
                 {% endif %}
+
+                <div class="form-check border rounded p-3 ps-5 mb-4">
+                    <input class="form-check-input" type="radio" name="address_id" id="addr-new" value="new">
+                    <label class="form-check-label w-100" for="addr-new"><strong>Use a new address</strong></label>
+                </div>
 
                 <div id="new-address" class="row g-3 mb-4 {% if current_user.addresses %}d-none{% endif %}">
                     <div class="col-md-6">
@@ -168,7 +170,7 @@
                     <ul id="co-items" class="list-unstyled">
                         {% for item in cart.items: %}
                         <li class="d-flex justify-content-between">
-                            <span>{{ item.product.name }} × {{ item.quantity }}</span><span>${{ item.total_price }}</span>
+                            <span>{{ item.product.name }} {% if item.variant %}(Size: <small>{{ item.variant.size }}</small>){% endif %} × {{ item.quantity }}</span><span>${{ item.total_price }}</span>
                         </li>
                         {% endfor %}
                     </ul>
