@@ -912,7 +912,7 @@ def stripe_webhook():
 
 	try:
 		event_type = event["type"]
-		session_obj = event["data"]["object"]
+		session_obj = event["data"]["object"].to_dict()
 		session_id = session_obj.get("id")
 
 		# Payment succeeded -> Mark order PAID & clear user's cart
