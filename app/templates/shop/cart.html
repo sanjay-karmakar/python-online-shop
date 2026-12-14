@@ -78,7 +78,7 @@
                         <span>Total</span>
                         <span id="total">${{ "%.2f"|format(cart.grand_total) }}</span>
                     </div>
-                    <a href="{{ url_for('checkout') }}" class="btn btn-brand w-100 mt-3">Go to checkout</a></div>
+                    <a href="{{ url_for('checkout') }}" class="btn btn-brand w-100 mt-3" onclick="showLoader('Processing...')">Go to checkout</a></div>
             </div>
         </div>
         {% else: %}

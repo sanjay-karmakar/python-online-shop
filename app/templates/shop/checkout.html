@@ -33,7 +33,7 @@
         </div>
         {% endif %}
 
-        <form class="row g-4 needs-validation" method="post" action="{{ url_for('checkout') }}" novalidate>
+        <form class="row g-4 needs-validation" method="post" action="{{ url_for('checkout') }}" onsubmit="showLoader('Processing...')" novalidate>
             {{ form.hidden_tag() }}
 
             <div class="col-lg-7">
