@@ -7,6 +7,7 @@ from pprint import pprint
 from urllib.parse import quote_plus, urlparse
 
 import math
+import traceback
 
 from dotenv import load_dotenv
 from flask import Flask, render_template, redirect, request, url_for, abort, flash, jsonify, session
@@ -903,17 +904,20 @@ def stripe_webhook():
 		)
 	except ValueError:
 		return jsonify({"status": "error", "message": "Invalid payload"}), 400
-	except stripe.error.SignatureVerificationError:
+	except stripe.SignatureVerificationError:
 		return jsonify({"status": "error", "message": "Invalid signature"}), 400
+	except Exception as e:
+		print("WEBHOOK CONSTRUCT ERROR:", traceback.format_exc())
+		return jsonify({"status": "error", "message": str(e)}), 400
 
-	event_type = event["type"]
-	session_obj = event["data"]["object"]
-	session_id = session_obj.get("id")
+	try:
+		event_type = event["type"]
+		session_obj = event["data"]["object"]
+		session_id = session_obj.get("id")
 
-	# Payment succeeded -> Mark order PAID & clear user's cart
-	if event_type == "checkout.session.completed":
-		if session_obj.get("payment_status") == "paid":
-			try:
+		# Payment succeeded -> Mark order PAID & clear user's cart
+		if event_type == "checkout.session.completed":
+			if session_obj.get("payment_status") == "paid":
 				order = db.session.execute(
 					db.select(Order).where(Order.stripe_session_id == session_id)
 				).scalar_one_or_none()
@@ -934,14 +938,8 @@ def stripe_webhook():
 
 					db.session.commit()
 
-			except Exception as e:
-				db.session.rollback()
-				print("WEBHOOK DB ERROR:", e)
-				return jsonify({"status": "error"}), 500
-
-	# Checkout session expired (user abandoned payment after 24h) -> Mark CANCELLED
-	elif event_type == "checkout.session.expired":
-		try:
+		# Checkout session expired (user abandoned payment after 24h) -> Mark CANCELLED
+		elif event_type == "checkout.session.expired":
 			order = db.session.execute(
 				db.select(Order).where(Order.stripe_session_id == session_id)
 			).scalar_one_or_none()
@@ -950,12 +948,12 @@ def stripe_webhook():
 				order.status = OrderStatus.CANCELLED
 				db.session.commit()
 
-		except Exception as e:
-			db.session.rollback()
-			print("WEBHOOK EXPIRED ERROR:", e)
-			return jsonify({"status": "error"}), 500
+		return jsonify({"status": "success"}), 200
 
-	return jsonify({"status": "success"}), 200
+	except Exception as e:
+		db.session.rollback()
+		print("WEBHOOK PROCESSING ERROR:", traceback.format_exc())
+		return jsonify({"status": "error", "message": str(e)}), 500
 
 
 # Payment Success Callback
